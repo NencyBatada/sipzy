@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Gamepad2, Zap, Lock, ShieldAlert } from 'lucide-react';
+import { Gamepad2, Zap, Lock, ShieldAlert, Skull } from 'lucide-react';
 
 interface LandingScreenProps {
   onGameSelect: (game: string) => void;
@@ -17,6 +17,15 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       glowColor: 'shadow-fuchsia-500/50',
     },
     {
+      id: 'spy-game',
+      name: 'Spyfall',
+      description: 'Unmask the impostor',
+      icon: ShieldAlert,
+      available: true,
+      gradient: 'from-yellow-500 to-green-600',
+      glowColor: 'shadow-cyan-500/50',
+    },
+    {
       id: 'truth-truth',
       name: 'Truth or Truth',
       description: 'No escape from the truth',
@@ -26,13 +35,13 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       glowColor: 'shadow-cyan-500/50',
     },
     {
-      id: 'spy-game',
-      name: 'Spyfall',
-      description: 'Unmask the impostor',
-      icon: ShieldAlert,
+      id: 'heist-game',
+      name: "Chors vs Police",
+      description: 'Eliminate them all or break the vault',
+      icon: Skull,
       available: true,
-      gradient: 'from-red-500 to-maroon-600',
-      glowColor: 'shadow-cyan-500/50',
+      gradient: 'from-red-600 to-rose-900',
+      glowColor: 'shadow-red-600/50',
     },
     {
       id: 'never-ever',
@@ -43,6 +52,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       gradient: 'from-lime-500 to-green-600',
       glowColor: 'shadow-lime-500/50',
     },
+
   ];
 
   return (
@@ -118,10 +128,10 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
                   </div>
                 )}
 
-                 {/* Featured Badge for Spy Game */}
+                {/* Featured Badge for Spy Game */}
                 {game.id === 'spy-game' && (
                   <div className="absolute top-3 right-3">
-                    <span className="bg-green-400 text-slate-900 px-3 py-1 rounded-full text-xs tracking-wide">
+                    <span className="bg-yellow-400 text-slate-900 px-3 py-1 rounded-full text-xs tracking-wide">
                       LOVED
                     </span>
                   </div>

@@ -4,8 +4,9 @@ import { PlayerSetup } from './games/SipAndDare/PlayerSetup';
 import { ChallengeScreen } from './games/SipAndDare/ChallengeScreen';
 import { TruthOrTruth } from './games/TruthOrTruth/TruthOrTruth';
 import { SpyGame } from '../app/games/SpyGame/SpyGame';
+import { HeistGame } from './games/HeistGame/HeistGame';
 
-type Screen = 'landing' | 'setup' | 'game' | 'truth' | 'spy';
+type Screen = 'landing' | 'setup' | 'game' | 'truth' | 'spy' | 'heist';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>(() => {
@@ -29,6 +30,8 @@ export default function App() {
       setCurrentScreen('truth');
     } else if (gameId === 'spy-game') {
       setCurrentScreen('spy');
+    } else if (gameId === 'heist-game') {
+      setCurrentScreen('heist')
     }
   };
 
@@ -40,8 +43,8 @@ export default function App() {
   const handleBackToLanding = () => {
     localStorage.removeItem('app_screen');
     localStorage.removeItem('app_players');
-    localStorage.removeItem('game_player_index'); 
-    localStorage.removeItem('game_current_challenge'); 
+    localStorage.removeItem('game_player_index');
+    localStorage.removeItem('game_current_challenge');
 
     setCurrentScreen('landing');
     setPlayers([]);
@@ -68,16 +71,20 @@ export default function App() {
       )}
 
       {currentScreen === 'truth' && (
-        <TruthOrTruth 
-          onHome={handleBackToLanding} 
+        <TruthOrTruth
+          onHome={handleBackToLanding}
         />
       )}
 
-      {/* 4. Added SpyGame Screen */}
       {currentScreen === 'spy' && (
-        <SpyGame 
-          onHome={handleBackToLanding} 
+        <SpyGame
+          onHome={handleBackToLanding}
         />
+      )}
+
+      {currentScreen === 'heist' && (
+        <HeistGame
+          onHome={handleBackToLanding} />
       )}
     </>
   );
