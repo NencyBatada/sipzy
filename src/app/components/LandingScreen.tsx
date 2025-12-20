@@ -52,11 +52,10 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       gradient: 'from-lime-500 to-green-600',
       glowColor: 'shadow-lime-500/50',
     },
-
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-purple-950/20 to-slate-950 p-6 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-purple-950/20 to-slate-950 p-6 flex flex-col relative">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -71,7 +70,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       </motion.div>
 
       {/* Game Cards */}
-      <div className="flex-1 flex flex-col gap-4 max-w-md mx-auto w-full">
+      <div className="flex-1 flex flex-col gap-4 max-w-md mx-auto w-full mb-16">
         {games.map((game, index) => {
           const Icon = game.icon;
 
@@ -119,7 +118,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
                   )}
                 </div>
 
-                {/* Featured Badge for Sip & Dare */}
+                {/* Featured Badges */}
                 {game.id === 'sip-dare' && (
                   <div className="absolute top-3 right-3">
                     <span className="bg-yellow-400 text-slate-900 px-3 py-1 rounded-full text-xs tracking-wide">
@@ -127,8 +126,6 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
                     </span>
                   </div>
                 )}
-
-                {/* Featured Badge for Spy Game */}
                 {game.id === 'spy-game' && (
                   <div className="absolute top-3 right-3">
                     <span className="bg-yellow-400 text-slate-900 px-3 py-1 rounded-full text-xs tracking-wide">
@@ -140,16 +137,36 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
             </motion.div>
           );
         })}
+
+        {/* Footer Text */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="text-center mt-4 text-slate-500 text-sm"
+        >
+          More games coming soon! 🎉
+        </motion.div>
       </div>
 
-      {/* Footer */}
+      {/* Made By Badge */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="text-center mt-8 text-slate-500 text-sm"
+        transition={{ delay: 1 }}
+        className="fixed bottom-4 right-4 z-50"
       >
-        More games coming soon! 🎉
+        <a
+          href="https://www.linkedin.com/in/nencybatada/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-center gap-2 bg-slate-900/80 backdrop-blur-md border border-white/10 px-4 py-2 rounded-full shadow-lg transition-all hover:bg-slate-800 hover:border-purple-500/50"
+        >
+          <span className="text-slate-400 text-xs">Made by</span>
+          <span className="text-white text-xs font-medium group-hover:text-purple-400 transition-colors">
+            Nency Batada
+          </span>
+        </a>
       </motion.div>
     </div>
   );
