@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { LandingScreen } from './components/LandingScreen';
 import { PlayerSetup } from './components/PlayerSetup';
 import { ChallengeScreen } from './components/ChallengeScreen';
@@ -6,8 +6,21 @@ import { ChallengeScreen } from './components/ChallengeScreen';
 type Screen = 'landing' | 'setup' | 'game';
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<Screen>('landing');
-  const [players, setPlayers] = useState<string[]>([]);
+  // 1. Initialize state from localStorage
+  const [currentScreen, setCurrentScreen] = useState<Screen>(() => {
+    return (localStorage.getItem('app_screen') as Screen) || 'landing';
+  });
+
+  const [players, setPlayers] = useState<string[]>(() => {
+    const saved = localStorage.getItem('app_players');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  // 2. Sync state to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('app_screen', currentScreen);
+    localStorage.setItem('app_players', JSON.stringify(players));
+  }, [currentScreen, players]);
 
   const handleGameSelect = (gameId: string) => {
     if (gameId === 'sip-dare') {
@@ -21,6 +34,12 @@ export default function App() {
   };
 
   const handleBackToLanding = () => {
+    // Clear storage when explicitly exiting the game
+    localStorage.removeItem('app_screen');
+    localStorage.removeItem('app_players');
+    localStorage.removeItem('game_player_index'); // From ChallengeScreen
+    localStorage.removeItem('game_current_challenge'); // From ChallengeScreen
+    
     setCurrentScreen('landing');
     setPlayers([]);
   };
