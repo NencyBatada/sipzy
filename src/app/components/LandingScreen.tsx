@@ -117,6 +117,15 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
                     </span>
                   </div>
                 )}
+
+                 {/* Featured Badge for Spy Game */}
+                {game.id === 'spy-game' && (
+                  <div className="absolute top-3 right-3">
+                    <span className="bg-green-400 text-slate-900 px-3 py-1 rounded-full text-xs tracking-wide">
+                      LOVED
+                    </span>
+                  </div>
+                )}
               </button>
             </motion.div>
           );
