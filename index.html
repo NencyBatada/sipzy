@@ -1,15 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-slate-950">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    
+    <title>Party Games | The Ultimate Catalyst</title>
+    <meta name="description" content="Spice up your night with Sip & Dare, Spyfall, Chor Police, Truths and more." />
 
-  <!DOCTYPE html>
-  <html lang="en">
-    <head>
-      <meta charset="UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Sip & Dare: The ultimate party catalyst </title>
-    </head>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Party Games | The Ultimate Catalyst" />
+    <meta property="og:description" content="The best collection of party games for friends and family." />
+    <meta property="og:image" content="/og-image.png" />
 
-    <body>
-      <div id="root"></div>
-      <script type="module" src="/src/main.tsx"></script>
-    </body>
-  </html>
-  
+    <style>
+      /* Prevent white flash on load */
+      body {
+        margin: 0;
+        background-color: #020617; /* Slate-950 */
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      #root:empty::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 40px;
+        height: 40px;
+        margin: -20px 0 0 -20px;
+        border: 3px solid rgba(192, 38, 211, 0.2);
+        border-top-color: #c026d3;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
