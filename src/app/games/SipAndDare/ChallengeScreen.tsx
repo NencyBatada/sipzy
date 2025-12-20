@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, Home, RotateCcw, Sparkles, Loader2 } from 'lucide-react';
+import { APP_CONFIG } from '../../../config';
 
 interface ChallengeScreenProps {
   players: string[];
@@ -13,7 +14,7 @@ interface Challenge {
   intensity: '1' | '2' | '3';
 }
 
-const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR6KpEAGHlA6cXcJt69L9cH2CLASEXkQoP8qpWOA5qDI-bh2Yaeb5v7tuFZpyFeTfrxFwBT--1YoyJT/pub?gid=0&single=true&output=csv"; 
+const GOOGLE_SHEET_URL = APP_CONFIG.SHEET_URL;
 
 const FALLBACK_CHALLENGES: Challenge[] = [
   { text: "Share a hidden talent with the group!", category: "Fun", intensity: '1' },
@@ -58,17 +59,20 @@ export function ChallengeScreen({ players, onHome }: ChallengeScreenProps) {
     loadChallenges();
   }, []);
 
-  const parseCSV = (text: string) => {
-    const rows = text.split('\n').slice(1); 
-    return rows.map(row => {
-      const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/); 
-      return {
-        category: cols[0]?.trim() || 'General',
-        text: cols[1]?.replace(/^"|"$/g, '').trim() || '',
-        intensity: (cols[2]?.trim() || '1') as '1' | '2' | '3'
-      };
-    }).filter(c => c.text.length > 0);
-  };
+const parseCSV = (text: string) => {
+  // Splits by any newline character but ignores empty lines
+  const rows = text.split(/\r?\n/).filter(row => row.trim() !== '');
+
+  return rows.slice(1).map(row => {
+    // Splits by comma, but handles quoted text correctly
+    const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/); 
+    return {
+      category: cols[0]?.replace(/^"|"$/g, '').trim() || 'General',
+      text: cols[1]?.replace(/^"|"$/g, '').trim() || '',
+      intensity: (cols[2]?.replace(/^"|"$/g, '').trim() || '1') as '1' | '2' | '3'
+    };
+  }).filter(c => c.text.length > 0); // This removes the rows that failed to parse
+};
 
   const loadChallenges = async () => {
     try {
@@ -77,8 +81,7 @@ export function ChallengeScreen({ players, onHome }: ChallengeScreenProps) {
       const text = await response.text();
       const parsedData = parseCSV(text);
       setChallenges(parsedData);
-      
-      // ONLY pick a new challenge if we don't have one saved in localStorage
+            // ONLY pick a new challenge if we don't have one saved in localStorage
       if (!currentChallenge) {
         pickRandomChallenge(parsedData, usedChallenges, filterIntensity);
       }
@@ -124,10 +127,26 @@ export function ChallengeScreen({ players, onHome }: ChallengeScreenProps) {
     }, 600);
   };
 
-  const resetGame = () => {
-    if (confirm("Reset all progress?")) {
-      localStorage.clear();
-      window.location.reload(); // Hard reset to clear all states
+const resetGame = () => {
+    // Optional: add a small transition effect like the next button
+    setShowTransition(true);
+    setTimeout(() => {
+      // Pick a new challenge WITHOUT changing currentPlayerIndex
+      pickRandomChallenge(challenges, usedChallenges, filterIntensity);
+      setShowTransition(false);
+    }, 400);
+  };
+
+  const handleExitToHome = () => {
+    if (confirm("Quit game and clear all progress?")) {
+      localStorage.removeItem('game_player_index');
+      localStorage.removeItem('game_used_challenges');
+      localStorage.removeItem('game_filter');
+      localStorage.removeItem('game_current_challenge');
+      localStorage.removeItem('app_screen'); // If you want to force landing screen
+      localStorage.removeItem('app_players'); 
+      
+      onHome(); // Call the parent function to change the screen
     }
   };
 
@@ -149,7 +168,7 @@ export function ChallengeScreen({ players, onHome }: ChallengeScreenProps) {
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-purple-950/20 to-slate-950 p-6 flex flex-col">
       {/* Header */}
       <div className="flex justify-between items-center mb-4 mt-4">
-        <button onClick={onHome} className="p-3 rounded-full bg-slate-800/50 border border-slate-700">
+        <button onClick={handleExitToHome} className="p-3 rounded-full bg-slate-800/50 border border-slate-700">
           <Home className="w-5 h-5 text-slate-400" />
         </button>
         <div className="text-center">

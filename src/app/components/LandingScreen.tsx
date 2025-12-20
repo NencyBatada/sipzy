@@ -21,7 +21,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       name: 'Truth or Truth',
       description: 'No escape from the truth',
       icon: Gamepad2,
-      available: false,
+      available: true,
       gradient: 'from-cyan-500 to-blue-600',
       glowColor: 'shadow-cyan-500/50',
     },

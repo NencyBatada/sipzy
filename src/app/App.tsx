@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { LandingScreen } from './components/LandingScreen';
-import { PlayerSetup } from './components/PlayerSetup';
-import { ChallengeScreen } from './components/ChallengeScreen';
+import { PlayerSetup } from './games/SipAndDare/PlayerSetup';
+import { ChallengeScreen } from './games/SipAndDare/ChallengeScreen';
+import { TruthOrTruth } from './games/TruthOrTruth/TruthOrTruth';
 
-type Screen = 'landing' | 'setup' | 'game';
+type Screen = 'landing' | 'setup' | 'game' | 'truth';
 
 export default function App() {
   // 1. Initialize state from localStorage
@@ -25,6 +26,8 @@ export default function App() {
   const handleGameSelect = (gameId: string) => {
     if (gameId === 'sip-dare') {
       setCurrentScreen('setup');
+    } else if (gameId === 'truth-truth') {
+      setCurrentScreen('truth');
     }
   };
 
@@ -39,7 +42,7 @@ export default function App() {
     localStorage.removeItem('app_players');
     localStorage.removeItem('game_player_index'); // From ChallengeScreen
     localStorage.removeItem('game_current_challenge'); // From ChallengeScreen
-    
+
     setCurrentScreen('landing');
     setPlayers([]);
   };
@@ -55,16 +58,23 @@ export default function App() {
       )}
 
       {currentScreen === 'setup' && (
-        <PlayerSetup 
+        <PlayerSetup
           onStart={handleStartGame}
           onBack={handleBackToLanding}
         />
       )}
 
       {currentScreen === 'game' && (
-        <ChallengeScreen 
+        <ChallengeScreen
           players={players}
           onHome={handleBackToLanding}
+        />
+      )}
+
+      {/* 2. Add the Truth or Truth screen condition */}
+      {currentScreen === 'truth' && (
+        <TruthOrTruth 
+          onHome={handleBackToLanding} 
         />
       )}
     </>
