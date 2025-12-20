@@ -9,6 +9,7 @@ interface ChallengeScreenProps {
 }
 
 interface Challenge {
+  id: string;
   text: string;
   category: string;
   intensity: '1' | '2' | '3';
@@ -17,7 +18,7 @@ interface Challenge {
 const GOOGLE_SHEET_URL = APP_CONFIG.SHEET_URL;
 
 const FALLBACK_CHALLENGES: Challenge[] = [
-  { text: "Share a hidden talent with the group!", category: "Fun", intensity: '1' },
+  { text: "Share a hidden talent with the group!", category: "Fun", intensity: '1', id: "5" },
 ];
 
 export function ChallengeScreen({ players, onHome }: ChallengeScreenProps) {
@@ -26,7 +27,7 @@ export function ChallengeScreen({ players, onHome }: ChallengeScreenProps) {
     const saved = localStorage.getItem('game_player_index');
     return saved ? parseInt(saved) : 0;
   });
-  
+
   const [usedChallenges, setUsedChallenges] = useState<Set<string>>(() => {
     const saved = localStorage.getItem('game_used_challenges');
     return saved ? new Set(JSON.parse(saved)) : new Set();
@@ -60,18 +61,17 @@ export function ChallengeScreen({ players, onHome }: ChallengeScreenProps) {
   }, []);
 
 const parseCSV = (text: string) => {
-  // Splits by any newline character but ignores empty lines
   const rows = text.split(/\r?\n/).filter(row => row.trim() !== '');
 
   return rows.slice(1).map(row => {
-    // Splits by comma, but handles quoted text correctly
     const cols = row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/); 
     return {
-      category: cols[0]?.replace(/^"|"$/g, '').trim() || 'General',
-      text: cols[1]?.replace(/^"|"$/g, '').trim() || '',
-      intensity: (cols[2]?.replace(/^"|"$/g, '').trim() || '1') as '1' | '2' | '3'
+      id: cols[0]?.replace(/^"|"$/g, '').trim() || Math.random().toString(), // Use ID column
+      category: cols[1]?.replace(/^"|"$/g, '').trim() || 'General',
+      text: cols[2]?.replace(/^"|"$/g, '').trim() || '',
+      intensity: (cols[3]?.replace(/^"|"$/g, '').trim() || '1') as '1' | '2' | '3'
     };
-  }).filter(c => c.text.length > 0); // This removes the rows that failed to parse
+  }).filter(c => c.text.length > 0);
 };
 
   const loadChallenges = async () => {
@@ -81,7 +81,7 @@ const parseCSV = (text: string) => {
       const text = await response.text();
       const parsedData = parseCSV(text);
       setChallenges(parsedData);
-            // ONLY pick a new challenge if we don't have one saved in localStorage
+      // ONLY pick a new challenge if we don't have one saved in localStorage
       if (!currentChallenge) {
         pickRandomChallenge(parsedData, usedChallenges, filterIntensity);
       }
@@ -96,27 +96,30 @@ const parseCSV = (text: string) => {
     }
   };
 
-  const pickRandomChallenge = (source: Challenge[], used: Set<string>, intensity: string) => {
-    if (!source.length) return;
+const pickRandomChallenge = (source: Challenge[], used: Set<string>, intensity: string) => {
+  if (!source.length) return;
 
-    let available = source.filter(c => {
-      const isUnused = !used.has(c.text);
-      const matches = intensity === 'all' || c.intensity === intensity;
-      return isUnused && matches;
+  let available = source.filter(c => {
+    const isUnused = !used.has(c.id); // Check ID instead of text
+    const matches = intensity === 'all' || c.intensity === intensity;
+    return isUnused && matches;
+  });
+  
+  if (available.length === 0) {
+    setUsedChallenges(new Set<string>()); // Clear if all used
+    available = source.filter(c => intensity === 'all' || c.intensity === intensity);
+  }
+
+  const random = available[Math.floor(Math.random() * available.length)];
+  if (random) {
+    setCurrentChallenge(random);
+    setUsedChallenges(prev => {
+      const next = new Set(prev);
+      next.add(random.id); // Store ID
+      return next;
     });
-    
-    if (available.length === 0) {
-      const newUsed = new Set<string>();
-      setUsedChallenges(newUsed);
-      available = source.filter(c => intensity === 'all' || c.intensity === intensity);
-    }
-
-    const random = available[Math.floor(Math.random() * available.length)];
-    if (random) {
-      setCurrentChallenge(random);
-      setUsedChallenges(prev => new Set([...prev, random.text]));
-    }
-  };
+  }
+};
 
   const nextRound = () => {
     setShowTransition(true);
@@ -127,7 +130,7 @@ const parseCSV = (text: string) => {
     }, 600);
   };
 
-const resetGame = () => {
+  const resetGame = () => {
     // Optional: add a small transition effect like the next button
     setShowTransition(true);
     setTimeout(() => {
@@ -144,8 +147,8 @@ const resetGame = () => {
       localStorage.removeItem('game_filter');
       localStorage.removeItem('game_current_challenge');
       localStorage.removeItem('app_screen'); // If you want to force landing screen
-      localStorage.removeItem('app_players'); 
-      
+      localStorage.removeItem('app_players');
+
       onHome(); // Call the parent function to change the screen
     }
   };
@@ -190,11 +193,10 @@ const resetGame = () => {
               setFilterIntensity(lvl);
               pickRandomChallenge(challenges, usedChallenges, lvl);
             }}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
-              filterIntensity === lvl 
-                ? 'bg-purple-600 border-purple-400 text-white shadow-[0_0_15px_rgba(147,51,234,0.5)]' 
+            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${filterIntensity === lvl
+                ? 'bg-purple-600 border-purple-400 text-white shadow-[0_0_15px_rgba(147,51,234,0.5)]'
                 : 'bg-slate-900 border-slate-700 text-slate-400'
-            }`}
+              }`}
           >
             {lvl === 'all' ? 'MIXED' : `LVL ${lvl}`}
           </button>
@@ -223,12 +225,12 @@ const resetGame = () => {
                 <div className="absolute inset-0 bg-gradient-to-br from-fuchsia-600 to-purple-700 rounded-3xl blur-2xl opacity-30" />
                 <div className="relative bg-slate-900/90 border border-white/10 backdrop-blur-xl rounded-3xl p-8 min-h-[250px] flex flex-col items-center justify-center text-center">
                   <div className="absolute top-6 flex gap-2">
-                     <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${getIntensityColor(currentChallenge?.intensity || '1')}`}>
-                       Level {currentChallenge?.intensity}
-                     </span>
-                     <span className="px-3 py-1 rounded-full bg-white/10 text-white text-[10px] font-black uppercase">
-                       {currentChallenge?.category}
-                     </span>
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase ${getIntensityColor(currentChallenge?.intensity || '1')}`}>
+                      Level {currentChallenge?.intensity}
+                    </span>
+                    <span className="px-3 py-1 rounded-full bg-white/10 text-white text-[10px] font-black uppercase">
+                      {currentChallenge?.category}
+                    </span>
                   </div>
                   <p className="text-white text-2xl font-medium leading-relaxed mt-4">
                     {currentChallenge?.text}

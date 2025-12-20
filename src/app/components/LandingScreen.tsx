@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Gamepad2, Zap, Lock } from 'lucide-react';
+import { Gamepad2, Zap, Lock, ShieldAlert } from 'lucide-react';
 
 interface LandingScreenProps {
   onGameSelect: (game: string) => void;
@@ -23,6 +23,15 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       icon: Gamepad2,
       available: true,
       gradient: 'from-cyan-500 to-blue-600',
+      glowColor: 'shadow-cyan-500/50',
+    },
+    {
+      id: 'spy-game',
+      name: 'Spyfall',
+      description: 'Unmask the impostor',
+      icon: ShieldAlert,
+      available: true,
+      gradient: 'from-red-500 to-maroon-600',
       glowColor: 'shadow-cyan-500/50',
     },
     {
@@ -55,7 +64,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       <div className="flex-1 flex flex-col gap-4 max-w-md mx-auto w-full">
         {games.map((game, index) => {
           const Icon = game.icon;
-          
+
           return (
             <motion.div
               key={game.id}
@@ -69,8 +78,8 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
                 className={`
                   w-full p-6 rounded-3xl relative overflow-hidden
                   transition-all duration-300
-                  ${game.available 
-                    ? `bg-gradient-to-br ${game.gradient} shadow-2xl ${game.glowColor} active:scale-95 hover:scale-[1.02]` 
+                  ${game.available
+                    ? `bg-gradient-to-br ${game.gradient} shadow-2xl ${game.glowColor} active:scale-95 hover:scale-[1.02]`
                     : 'bg-slate-800/50 opacity-60 cursor-not-allowed'
                   }
                 `}
@@ -79,7 +88,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
                 {game.available && (
                   <div className={`absolute inset-0 bg-gradient-to-br ${game.gradient} opacity-50 blur-xl`} />
                 )}
-                
+
                 <div className="relative z-10 flex items-center gap-4">
                   <div className={`
                     p-4 rounded-2xl
@@ -87,7 +96,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
                   `}>
                     <Icon className="w-8 h-8 text-white" />
                   </div>
-                  
+
                   <div className="flex-1 text-left">
                     <h2 className="text-white text-2xl mb-1">{game.name}</h2>
                     <p className={`text-sm ${game.available ? 'text-white/80' : 'text-slate-400'}`}>

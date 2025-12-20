@@ -3,11 +3,11 @@ import { LandingScreen } from './components/LandingScreen';
 import { PlayerSetup } from './games/SipAndDare/PlayerSetup';
 import { ChallengeScreen } from './games/SipAndDare/ChallengeScreen';
 import { TruthOrTruth } from './games/TruthOrTruth/TruthOrTruth';
+import { SpyGame } from '../app/games/SpyGame/SpyGame';
 
-type Screen = 'landing' | 'setup' | 'game' | 'truth';
+type Screen = 'landing' | 'setup' | 'game' | 'truth' | 'spy';
 
 export default function App() {
-  // 1. Initialize state from localStorage
   const [currentScreen, setCurrentScreen] = useState<Screen>(() => {
     return (localStorage.getItem('app_screen') as Screen) || 'landing';
   });
@@ -17,7 +17,6 @@ export default function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
-  // 2. Sync state to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('app_screen', currentScreen);
     localStorage.setItem('app_players', JSON.stringify(players));
@@ -28,6 +27,8 @@ export default function App() {
       setCurrentScreen('setup');
     } else if (gameId === 'truth-truth') {
       setCurrentScreen('truth');
+    } else if (gameId === 'spy-game') {
+      setCurrentScreen('spy');
     }
   };
 
@@ -37,18 +38,13 @@ export default function App() {
   };
 
   const handleBackToLanding = () => {
-    // Clear storage when explicitly exiting the game
     localStorage.removeItem('app_screen');
     localStorage.removeItem('app_players');
-    localStorage.removeItem('game_player_index'); // From ChallengeScreen
-    localStorage.removeItem('game_current_challenge'); // From ChallengeScreen
+    localStorage.removeItem('game_player_index'); 
+    localStorage.removeItem('game_current_challenge'); 
 
     setCurrentScreen('landing');
     setPlayers([]);
-  };
-
-  const handleBackToSetup = () => {
-    setCurrentScreen('setup');
   };
 
   return (
@@ -71,9 +67,15 @@ export default function App() {
         />
       )}
 
-      {/* 2. Add the Truth or Truth screen condition */}
       {currentScreen === 'truth' && (
         <TruthOrTruth 
+          onHome={handleBackToLanding} 
+        />
+      )}
+
+      {/* 4. Added SpyGame Screen */}
+      {currentScreen === 'spy' && (
+        <SpyGame 
           onHome={handleBackToLanding} 
         />
       )}
