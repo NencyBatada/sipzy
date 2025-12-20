@@ -1,0 +1,3 @@
+# Monetag Ads.txt
+monetag.com, 3157027, DIRECT
+propellerads.com, 3157027, DIRECT

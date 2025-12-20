@@ -1,11 +1,36 @@
 import { motion } from 'motion/react';
 import { Gamepad2, Zap, Lock, ShieldAlert, Skull } from 'lucide-react';
+import { APP_CONFIG } from '../../config';
 
 interface LandingScreenProps {
   onGameSelect: (game: string) => void;
 }
 
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
+
+const handleGameSelect = (gameId: string) => {
+    const zoneId = APP_CONFIG.MONETAG_ZONE_ID;
+    const adFunctionName = `show_${zoneId}`;
+
+    // Access the global function created by the script in index.html
+    if (zoneId && typeof (window as any)[adFunctionName] === 'function') {
+      (window as any)[adFunctionName]()
+        .then(() => {
+          console.log("Ad finished successfully");
+        })
+        .catch((err: any) => {
+          console.warn("Ad failed to load or was blocked", err);
+        })
+        .finally(() => {
+          // Always start the game regardless of ad success/failure
+          onGameSelect(gameId);
+        });
+    } else {
+      // Fallback if the script isn't loaded yet or ID is missing
+      onGameSelect(gameId);
+    }
+  };
+
   const games = [
     {
       id: 'sip-dare',
@@ -82,7 +107,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
               transition={{ duration: 0.5, delay: index * 0.1 }}
             >
               <button
-                onClick={() => game.available && onGameSelect(game.id)}
+                onClick={() => game.available && handleGameSelect(game.id)}
                 disabled={!game.available}
                 className={`
                   w-full p-6 rounded-3xl relative overflow-hidden
