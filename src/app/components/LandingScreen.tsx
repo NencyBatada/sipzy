@@ -9,52 +9,52 @@ interface LandingScreenProps {
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
   const [loadingGameId, setLoadingGameId] = useState<string | null>(null);
 
-  const handleGameSelect = async (gameId: string) => {
-    setLoadingGameId(gameId);
+const handleGameSelect = async (gameId: string) => {
+  setLoadingGameId(gameId);
+  
+  const vignetteId = '10355656';
+  
+  // 1. Immediate check: Is the function already there?
+  const getAdFunc = () => (window as any)[`show_${vignetteId}`];
 
+  if (typeof getAdFunc() === 'function') {
+    console.log("✅ Ad ready immediately. Showing...");
     try {
-      const vignetteZoneId = '10355656';
-      const adFunctionName = `show_${vignetteZoneId}`;
-      const isVignettePresent = !!document.querySelector(`script[src*="vignette.min.js"]`);
-
-      if (!isVignettePresent) {
-        console.log("❌ Vignette script tag not found in DOM. Skipping to game.");
-        onGameSelect(gameId);
-        return;
-      }
-
-      const getAdFunc = () => (window as any)[adFunctionName];
-
-      console.log("⏳ Polling for ad function...");
-      const adFunc = await (async (timeout = 2000) => {
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-          if (typeof getAdFunc() === 'function') {
-            console.log(`✅ Ad function '${adFunctionName}' detected after ${Date.now() - start}ms`);
-            return getAdFunc();
-          }
-          await new Promise(r => setTimeout(r, 100));
-        }
-        return null;
-      })();
-
-      if (adFunc) {
-        console.log("🎬 Calling ad function. Overlay should appear now.");
-        await adFunc();
-        console.log("🏁 Ad overlay closed by user.");
-      } else {
-        console.warn("⏱️ Ad function polling timed out (2s). Moving to game.");
-      }
-
-      onGameSelect(gameId);
-    } catch (error) {
-      console.error("Game selection error:", error);
-      onGameSelect(gameId);
-    } finally {
-      // Crucial: Clear the loader if the component stays mounted
-      setLoadingGameId(null);
+      await getAdFunc()();
+    } catch (e) {
+      console.warn("Ad closed/error", e);
     }
-  };
+    onGameSelect(gameId);
+    setLoadingGameId(null);
+    return;
+  }
+
+  // 2. If not ready, wait a maximum of 1.5 seconds
+  console.log("⏳ Ad not ready yet, polling...");
+  const adFunc = await (async () => {
+    const start = Date.now();
+    while (Date.now() - start < 1500) { // Reduced wait time for better UX
+      if (typeof getAdFunc() === 'function') return getAdFunc();
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return null;
+  })();
+
+  if (adFunc) {
+    try {
+      await adFunc();
+    } catch (e) {
+      console.warn("Ad error", e);
+    }
+  } else {
+    // If we reach here, the script loaded (200 OK) but Monetag decided 
+    // NOT to show an ad (No-fill) or it's being blocked by a local shield.
+    console.log("ℹ️ No ad available to show. Moving to game.");
+  }
+
+  onGameSelect(gameId);
+  setLoadingGameId(null);
+};
 
   const games = [
     {
