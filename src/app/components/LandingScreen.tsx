@@ -8,50 +8,50 @@ interface LandingScreenProps {
 
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
 
-const handleGameSelect = async (gameId: string) => {
-  const zoneId = APP_CONFIG.MONETAG_ZONE_ID;
-  const adFunctionName = `show_${zoneId}`;
-  
-  // 1. Check if the script even loaded successfully
-  const isScriptLoaded = !!document.querySelector(`script[src*="tag.min.js"]`);
-  
-  if (!isScriptLoaded) {
-    console.warn("Ad script failed to load (MIME error or Blocked). Skipping to game.");
-    onGameSelect(gameId);
-    return;
-  }
+  const handleGameSelect = async (gameId: string) => {
+    const zoneId = '10355656';
+    const adFunctionName = `show_${zoneId}`;
 
-  // 2. Poll for the specific Monetag function
-  const waitForAdFunc = async (timeout = 2000) => {
-    const start = Date.now();
-    while (Date.now() - start < timeout) {
-      if (typeof (window as any)[adFunctionName] === 'function') {
-        return (window as any)[adFunctionName];
+    // Updated check: Look for the vignette script specifically
+    const isVignetteScriptPresent = !!document.querySelector(`script[src*="vignette.min.js"]`);
+
+    // Helper to get the global function
+    const getAdFunc = () => (window as any)[adFunctionName];
+
+    // 1. If the script isn't even in the DOM, skip immediately
+    if (!isVignetteScriptPresent) {
+      onGameSelect(gameId);
+      return;
+    }
+
+    // 2. Poll for the function (in case script is still downloading/executing)
+    const waitForAdFunc = async (timeout = 2000) => {
+      const start = Date.now();
+      while (Date.now() - start < timeout) {
+        if (typeof getAdFunc() === 'function') return getAdFunc();
+        await new Promise(r => setTimeout(r, 100));
       }
-      await new Promise(r => setTimeout(r, 100));
+      return null;
+    };
+
+    const adFunc = await waitForAdFunc();
+
+    // 3. Execute
+    if (adFunc) {
+      try {
+        // Vignette ads usually trigger an overlay. 
+        // This promise resolves when the user closes the ad.
+        await adFunc();
+        onGameSelect(gameId);
+      } catch (e) {
+        console.warn("Ad dismissed or error", e);
+        onGameSelect(gameId);
+      }
+    } else {
+      // Fallback if the script exists but function never appeared (common with ad-blockers)
+      onGameSelect(gameId);
     }
-    return null;
   };
-
-  const adFunc = await waitForAdFunc();
-
-  // 3. Execute or Fallback
-  if (adFunc) {
-    try {
-      // Monetag functions usually return a promise
-      await adFunc(); 
-      onGameSelect(gameId);
-    } catch (e) {
-      console.error("Ad execution failed", e);
-      onGameSelect(gameId);
-    }
-  } else {
-    console.warn("Ad function timed out. Proceeding to game.");
-    onGameSelect(gameId);
-  }
-};
-
-
 
   const games = [
     {
