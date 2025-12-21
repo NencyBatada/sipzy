@@ -9,22 +9,20 @@ interface LandingScreenProps {
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
 
   const handleGameSelect = async (gameId: string) => {
-    const zoneId = '10355656';
-    const adFunctionName = `show_${zoneId}`;
+    const vignetteZoneId = '10355656';
+    const adFunctionName = `show_${vignetteZoneId}`;
 
-    // Updated check: Look for the vignette script specifically
-    const isVignetteScriptPresent = !!document.querySelector(`script[src*="vignette.min.js"]`);
-
-    // Helper to get the global function
+    const isVignettePresent = !!document.querySelector(`script[src*="vignette.min.js"]`);
     const getAdFunc = () => (window as any)[adFunctionName];
+    console.log("Showing vignetteZoneId,", isVignettePresent)
 
-    // 1. If the script isn't even in the DOM, skip immediately
-    if (!isVignetteScriptPresent) {
+    // 1. If no vignette script, go straight to the game
+    if (!isVignettePresent) {
       onGameSelect(gameId);
       return;
     }
 
-    // 2. Poll for the function (in case script is still downloading/executing)
+    // 2. Wait for the Vignette function to be ready
     const waitForAdFunc = async (timeout = 2000) => {
       const start = Date.now();
       while (Date.now() - start < timeout) {
@@ -36,19 +34,15 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
 
     const adFunc = await waitForAdFunc();
 
-    // 3. Execute
+    // 3. Trigger Vignette or Fallback
     if (adFunc) {
       try {
-        // Vignette ads usually trigger an overlay. 
-        // This promise resolves when the user closes the ad.
-        await adFunc();
+        await adFunc(); // Shows the full-screen banner
         onGameSelect(gameId);
       } catch (e) {
-        console.warn("Ad dismissed or error", e);
         onGameSelect(gameId);
       }
     } else {
-      // Fallback if the script exists but function never appeared (common with ad-blockers)
       onGameSelect(gameId);
     }
   };
