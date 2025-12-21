@@ -9,27 +9,20 @@ interface LandingScreenProps {
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
 
 const handleGameSelect = (gameId: string) => {
-    const zoneId = APP_CONFIG.MONETAG_ZONE_ID;
-    const adFunctionName = `show_${zoneId}`;
+  const zoneId = APP_CONFIG.MONETAG_ZONE_ID;
+  const adFunctionName = `show_${zoneId}`;
+  const adFunc = (window as any)[adFunctionName];
 
-    // Access the global function created by the script in index.html
-    if (zoneId && typeof (window as any)[adFunctionName] === 'function') {
-      (window as any)[adFunctionName]()
-        .then(() => {
-          console.log("Ad finished successfully");
-        })
-        .catch((err: any) => {
-          console.warn("Ad failed to load or was blocked", err);
-        })
-        .finally(() => {
-          // Always start the game regardless of ad success/failure
-          onGameSelect(gameId);
-        });
-    } else {
-      // Fallback if the script isn't loaded yet or ID is missing
-      onGameSelect(gameId);
-    }
-  };
+  if (typeof adFunc === 'function') {
+    adFunc()
+      .then(() => onGameSelect(gameId))
+      .catch(() => onGameSelect(gameId)); // Start game even if ad fails
+  } else {
+    // If script isn't ready or blocked, just play the game
+    console.log("Ad script not ready yet.");
+    onGameSelect(gameId);
+  }
+};
 
   const games = [
     {
