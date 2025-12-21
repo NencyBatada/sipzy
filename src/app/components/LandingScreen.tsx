@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { Gamepad2, Zap, Lock, ShieldAlert, Skull } from 'lucide-react';
+import { Gamepad2, Zap, Lock, ShieldAlert, Skull, Flame } from 'lucide-react';
 
 interface LandingScreenProps {
   onGameSelect: (game: string) => void;
@@ -90,8 +90,17 @@ const handleGameSelect = async (gameId: string) => {
       description: 'Eliminate them all or break the vault',
       icon: Skull,
       available: true,
-      gradient: 'from-red-600 to-rose-900',
+      gradient: 'from-gray-600 via-black-300 to-gray-900',
       glowColor: 'shadow-red-600/50',
+    },
+    {
+      id: 'spicy-dares',
+      name: 'Intimacy (21+)',
+      description: 'Extreme spicy dares for couples',
+      icon: Flame,
+      available: true,
+      gradient: 'from-rose-600 via-pink-700 to-white',
+      glowColor: 'shadow-red-500/60',
     },
     {
       id: 'never-ever',
