@@ -8,38 +8,25 @@ interface LandingScreenProps {
 
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
 
-const handleGameSelect = async (gameId: string) => {
-  const zoneId = APP_CONFIG.MONETAG_ZONE_ID;
-  const adFunctionName = `show_${zoneId}`;
-  
-  // 1. Helper function to find the global ad function
-  const getAdFunc = () => (window as any)[adFunctionName];
+  const waitForAnyAd = async (timeout = 2000) => {
+    const start = Date.now();
 
-  // 2. Retry loop (Checks every 200ms, up to 10 times)
-  let attempts = 0;
-  while (typeof getAdFunc() !== 'function' && attempts < 10) {
-    await new Promise(resolve => setTimeout(resolve, 200));
-    attempts++;
-  }
+    while (Date.now() - start < timeout) {
+      if ((window as any).monetag || (window as any).adsbytag) {
+        return true;
+      }
+      await new Promise(r => setTimeout(r, 100));
+    }
 
-  const adFunc = getAdFunc();
+    return false;
+  };
 
-  // 3. Trigger Ad or Fallback
-  if (typeof adFunc === 'function') {
-    adFunc()
-      .then(() => {
-        console.log("Ad closed");
-        onGameSelect(gameId);
-      })
-      .catch((err: any) => {
-        console.warn("Ad error/blocked:", err);
-        onGameSelect(gameId);
-      });
-  } else {
-    console.warn("Ad script failed to initialize after 2 seconds.");
+  const handleGameSelect = async (gameId: string) => {
+    await waitForAnyAd();
     onGameSelect(gameId);
-  }
-};
+  };
+
+
 
   const games = [
     {
