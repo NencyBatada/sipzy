@@ -1,49 +1,58 @@
 import { motion } from 'motion/react';
+import { useState } from 'react';
 import { Gamepad2, Zap, Lock, ShieldAlert, Skull } from 'lucide-react';
-import { APP_CONFIG } from '../../config';
 
 interface LandingScreenProps {
   onGameSelect: (game: string) => void;
 }
 
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
+  const [loadingGameId, setLoadingGameId] = useState<string | null>(null);
 
   const handleGameSelect = async (gameId: string) => {
-    const vignetteZoneId = '10355656';
-    const adFunctionName = `show_${vignetteZoneId}`;
+    setLoadingGameId(gameId);
 
-    const isVignettePresent = !!document.querySelector(`script[src*="vignette.min.js"]`);
-    const getAdFunc = () => (window as any)[adFunctionName];
-    console.log("Showing vignetteZoneId,", isVignettePresent)
+    try {
+      const vignetteZoneId = '10355656';
+      const adFunctionName = `show_${vignetteZoneId}`;
+      const isVignettePresent = !!document.querySelector(`script[src*="vignette.min.js"]`);
 
-    // 1. If no vignette script, go straight to the game
-    if (!isVignettePresent) {
-      onGameSelect(gameId);
-      return;
-    }
-
-    // 2. Wait for the Vignette function to be ready
-    const waitForAdFunc = async (timeout = 2000) => {
-      const start = Date.now();
-      while (Date.now() - start < timeout) {
-        if (typeof getAdFunc() === 'function') return getAdFunc();
-        await new Promise(r => setTimeout(r, 100));
-      }
-      return null;
-    };
-
-    const adFunc = await waitForAdFunc();
-
-    // 3. Trigger Vignette or Fallback
-    if (adFunc) {
-      try {
-        await adFunc(); // Shows the full-screen banner
+      if (!isVignettePresent) {
+        console.log("❌ Vignette script tag not found in DOM. Skipping to game.");
         onGameSelect(gameId);
-      } catch (e) {
-        onGameSelect(gameId);
+        return;
       }
-    } else {
+
+      const getAdFunc = () => (window as any)[adFunctionName];
+
+      console.log("⏳ Polling for ad function...");
+      const adFunc = await (async (timeout = 2000) => {
+        const start = Date.now();
+        while (Date.now() - start < timeout) {
+          if (typeof getAdFunc() === 'function') {
+            console.log(`✅ Ad function '${adFunctionName}' detected after ${Date.now() - start}ms`);
+            return getAdFunc();
+          }
+          await new Promise(r => setTimeout(r, 100));
+        }
+        return null;
+      })();
+
+      if (adFunc) {
+        console.log("🎬 Calling ad function. Overlay should appear now.");
+        await adFunc();
+        console.log("🏁 Ad overlay closed by user.");
+      } else {
+        console.warn("⏱️ Ad function polling timed out (2s). Moving to game.");
+      }
+
       onGameSelect(gameId);
+    } catch (error) {
+      console.error("Game selection error:", error);
+      onGameSelect(gameId);
+    } finally {
+      // Crucial: Clear the loader if the component stays mounted
+      setLoadingGameId(null);
     }
   };
 
@@ -123,16 +132,18 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
               transition={{ duration: 0.5, delay: index * 0.1 }}
             >
               <button
-                onClick={() => game.available && handleGameSelect(game.id)}
-                disabled={!game.available}
+                onClick={() => game.available && !loadingGameId && handleGameSelect(game.id)}
+                disabled={!game.available || !!loadingGameId}
                 className={`
-                  w-full p-6 rounded-3xl relative overflow-hidden
-                  transition-all duration-300
-                  ${game.available
-                    ? `bg-gradient-to-br ${game.gradient} shadow-2xl ${game.glowColor} active:scale-95 hover:scale-[1.02]`
+    w-full p-6 rounded-3xl relative overflow-hidden
+    transition-all duration-300
+    ${game.available
+                    ? loadingGameId === game.id
+                      ? 'scale-95 opacity-80' // Feedback for the specific clicked card
+                      : `bg-gradient-to-br ${game.gradient} shadow-2xl ${game.glowColor} active:scale-95 hover:scale-[1.02]`
                     : 'bg-slate-800/50 opacity-60 cursor-not-allowed'
                   }
-                `}
+  `}
               >
                 {/* Glow Effect */}
                 {game.available && (
