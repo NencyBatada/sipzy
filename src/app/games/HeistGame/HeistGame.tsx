@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Shield, Search, Lock, Gavel, AlertCircle, Users, Eye, ArrowRight } from 'lucide-react';
 import { HowToPlayModal } from './howToPlay';
 import { ShareButton } from '../../components/ShareButton';
+import { ExitButton } from '../../components/ExitButton';
 import { playersForGame, savePlayers } from '../../lib/players';
 import { generateVaultCode, generateFakeDigit, getFeedback, getChorDigit, outcomeAfterKick } from './logic';
 
@@ -71,6 +72,8 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
   const page = 'min-h-screen bg-slate-950 p-6 flex flex-col items-center text-white text-center';
   const primaryBtn = 'w-full max-w-sm bg-blue-600 py-5 rounded-2xl font-black uppercase tracking-tighter text-lg disabled:opacity-30';
 
+  const exit = gameState !== 'setup' && gameState !== 'result' && <ExitButton onExit={onHome} />;
+
   switch (gameState) {
     case 'setup':
       return (
@@ -122,6 +125,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
     case 'pass':
       return (
         <div className={`${page} justify-center gap-8`}>
+          {exit}
           <p className="text-slate-500 text-xs font-bold uppercase tracking-[0.2em]">Secret role {revealIndex + 1} of {playerCount}</p>
           <div>
             <p className="text-slate-400 text-lg">Pass the phone to</p>
@@ -143,7 +147,8 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
       };
       return (
         <div className={`${page} justify-between`}>
-          <p className="mt-6 text-sm font-bold text-slate-400">{nameOf(revealIndex)}, you are…</p>
+          <p className="mt-6
+          {exit} text-sm font-bold text-slate-400">{nameOf(revealIndex)}, you are…</p>
           <div className={`w-full max-w-sm rounded-[2.5rem] border-2 p-8 ${isTraitor ? 'border-red-500 bg-red-500/5' : 'border-yellow-500 bg-yellow-500/5'}`}>
             {isTraitor ? (
               <>
@@ -177,6 +182,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
       const active = names.map((_, i) => i).filter((i) => !kicked.includes(i));
       return (
         <div className={`${page} gap-5`}>
+          {exit}
           {gameState === 'discussion' ? (
             <div className="w-full max-w-sm bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 text-left">
               <p className="text-blue-300 font-black uppercase text-xs tracking-widest mb-2">What to do now</p>
@@ -254,6 +260,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
     case 'guess':
       return (
         <div className={`${page} justify-center`}>
+          {exit}
           <h2 className="text-3xl font-black uppercase italic tracking-tighter">Enter the code</h2>
           <p className="text-sm text-slate-400 mt-2 mb-8">{vaultCode.length} digits, smallest to largest</p>
           <div className="flex gap-2 mb-10">

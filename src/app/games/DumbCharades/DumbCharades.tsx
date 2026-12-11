@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Clapperboard, Eye, Timer, Check, X, Trophy, Beer } from 'lucide-react';
 import { fetchSheet } from '../../lib/sheet';
 import { ShareButton } from '../../components/ShareButton';
+import { ExitButton } from '../../components/ExitButton';
 import { LoadingScreen, LoadError } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
 import { Charade, LevelChoice, LEVELS, parseCharades, buildDeck, pointsFor, drinkResult, teamForTurn, isGameOver, winner } from './logic';
@@ -109,6 +110,8 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
   if (loading) return <LoadingScreen label="Loading movies…" accent="text-amber-500" />;
   if (loadError) return <LoadError what="movies" onRetry={load} onHome={onHome} />;
 
+  const exit = <ExitButton onExit={onHome} confirmText="Leave the game? Scores will be lost." />;
+
   switch (stage) {
     case 'setup': {
       return (
@@ -165,6 +168,7 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
     case 'handoff':
       return (
         <div className={`${page} justify-between py-10`}>
+          {exit}
           <Scoreboard />
           <div>
             <p className="text-slate-400 text-sm font-bold uppercase tracking-widest">Turn {Math.floor(turn / 2) + 1} of {rounds}</p>
@@ -178,6 +182,7 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
     case 'peek':
       return (
         <div className={`${page} justify-between py-10`}>
+          {exit}
           <p className="text-slate-400 text-sm">Actor only. Act this out, no talking!</p>
           <div className="w-full max-w-sm rounded-[2.5rem] border-2 border-amber-500 bg-amber-500/5 p-8">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">{current?.level} · {current ? pointsFor(current.level) : 1} pts</p>
@@ -192,6 +197,7 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
       const low = timeLeft <= 10;
       return (
         <div className={`${page} justify-between py-10`}>
+          {exit}
           <p className="text-slate-300 font-bold">{teamName(team)} is guessing…</p>
           <div className="flex flex-col items-center">
             <div className={`text-[7rem] font-black leading-none tabular-nums ${low ? 'text-red-500 animate-pulse' : ''}`}>{timeLeft}</div>
@@ -220,6 +226,7 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
       const drink = drinkResult(team, lastGuessed, lvl);
       return (
         <div className={`${page} justify-between py-10`}>
+          {exit}
           <Scoreboard />
           <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full max-w-sm">
             <p className={`text-4xl font-black uppercase ${lastGuessed ? 'text-green-400' : 'text-red-400'}`}>

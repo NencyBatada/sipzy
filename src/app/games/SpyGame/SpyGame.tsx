@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ShieldAlert, RotateCcw, Home, Sparkles, Search, Info, X, Timer } from 'lucide-react';
 import { fetchSheet } from '../../lib/sheet';
 import { getPlayers } from '../../lib/players';
+import { ExitButton } from '../../components/ExitButton';
 import { LoadingScreen, LoadError } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
 
@@ -159,6 +160,7 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
       const isSpy = spyIndices.includes(revealIndex);
       return (
         <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-between text-white text-center">
+          <ExitButton onExit={onHome} confirmText={undefined} />
           <div className="mt-12">
             <span className="text-cyan-500 font-black text-lg tracking-widest uppercase">{nameOf(revealIndex)}</span>
             <p className="text-slate-500 text-sm mt-2">Privacy Check: Tap to see your secret</p>
@@ -205,6 +207,7 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
     case 'playing':
       return (
         <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-between">
+          <ExitButton onExit={onHome} confirmText={undefined} />
           <div className="w-full flex justify-between items-center text-white">
             <button onClick={() => setGameState('setup')} className="p-3 bg-white/5 rounded-full"><RotateCcw size={20}/></button>
             <div className="bg-white/5 px-6 py-2 rounded-full border border-white/10 font-mono text-xl">{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</div>
@@ -222,12 +225,13 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
     case 'result':
       return (
         <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-center text-center">
+          <ExitButton onExit={onHome} confirmText={false} />
           <div className="w-full max-w-sm bg-slate-900 border-2 border-red-500/50 p-10 rounded-[3rem] text-white">
             <ShieldAlert size={64} className="text-red-500 mx-auto mb-6" />
             <span className="text-slate-500 uppercase tracking-widest text-xs font-bold">The Spies Were:</span>
             <div className="flex flex-wrap justify-center gap-4 mt-6 mb-8">
               {spyIndices.map(idx => (
-                <div key={idx} className="bg-red-500 text-white w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-black">{idx + 1}</div>
+                <div key={idx} className="bg-red-500 text-white px-4 h-14 rounded-2xl flex items-center justify-center text-xl font-black">{nameOf(idx)}</div>
               ))}
             </div>
             <div className="h-px w-full bg-white/10 mb-8" />
