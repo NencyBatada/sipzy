@@ -9,52 +9,11 @@ interface LandingScreenProps {
 export function LandingScreen({ onGameSelect }: LandingScreenProps) {
   const [loadingGameId, setLoadingGameId] = useState<string | null>(null);
 
-const handleGameSelect = async (gameId: string) => {
-  setLoadingGameId(gameId);
-  
-  const vignetteId = '10355656';
-  
-  // 1. Immediate check: Is the function already there?
-  const getAdFunc = () => (window as any)[`show_${vignetteId}`];
-
-  if (typeof getAdFunc() === 'function') {
-    console.log("✅ Ad ready immediately. Showing...");
-    try {
-      await getAdFunc()();
-    } catch (e) {
-      console.warn("Ad closed/error", e);
-    }
+  // No ad on game select for now: the old vignette zone (10355656) is dead.
+  // Add an In-App Interstitial zone here later if wanted.
+  const handleGameSelect = (gameId: string) => {
     onGameSelect(gameId);
-    setLoadingGameId(null);
-    return;
-  }
-
-  // 2. If not ready, wait a maximum of 1.5 seconds
-  console.log("⏳ Ad not ready yet, polling...");
-  const adFunc = await (async () => {
-    const start = Date.now();
-    while (Date.now() - start < 1500) { // Reduced wait time for better UX
-      if (typeof getAdFunc() === 'function') return getAdFunc();
-      await new Promise(r => setTimeout(r, 100));
-    }
-    return null;
-  })();
-
-  if (adFunc) {
-    try {
-      await adFunc();
-    } catch (e) {
-      console.warn("Ad error", e);
-    }
-  } else {
-    // If we reach here, the script loaded (200 OK) but Monetag decided 
-    // NOT to show an ad (No-fill) or it's being blocked by a local shield.
-    console.log("ℹ️ No ad available to show. Moving to game.");
-  }
-
-  onGameSelect(gameId);
-  setLoadingGameId(null);
-};
+  };
 
   const games = [
     {
