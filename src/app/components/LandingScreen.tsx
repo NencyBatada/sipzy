@@ -86,7 +86,7 @@ const handleGameSelect = async (gameId: string) => {
     },
     {
       id: 'heist-game',
-      name: "Chors vs Police",
+      name: "Imposter Game",
       description: 'Eliminate them all or break the vault',
       icon: Skull,
       available: true,

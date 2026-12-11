@@ -50,7 +50,7 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayProps) {
                 </div>
                 <p className="text-slate-400 text-sm leading-relaxed">
                   The <span className="text-white font-bold">Chors</span> must crack the Vault Code to escape. 
-                  The <span className="text-blue-500 font-bold">Police Agent</span> must sabotage the code and jail the team.
+                  The <span className="text-blue-500 font-bold">Traitor</span> is a secret police informer hiding in the gang. They must sabotage the code and get the chors kicked out.
                 </p>
               </section>
 
@@ -63,7 +63,7 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayProps) {
                 </div>
                 <div className="p-4 rounded-2xl bg-white/5 border border-white/5">
                   <Shield className="text-blue-500 mb-2" size={20} />
-                  <h4 className="text-xs font-black uppercase text-white mb-1">The Police</h4>
+                  <h4 className="text-xs font-black uppercase text-white mb-1">The Traitor</h4>
                   <p className="text-[11px] text-slate-400">Sees the whole code plus 1 <span className="text-red-500">Fake Digit</span> to mislead the group.</p>
                 </div>
               </div>
@@ -76,7 +76,7 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayProps) {
                 </div>
                 <p className="text-sm text-slate-300">
                   The Vault Code is <span className="text-white font-bold italic underline">always sorted ascending</span> (e.g., 2-4-5-8). 
-                  Use this to catch the Police in a lie!
+                  Use this to catch the Traitor in a lie!
                 </p>
               </section>
 
@@ -88,7 +88,7 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayProps) {
                     { icon: '1', text: 'Check your roles and secret digit.' },
                     { icon: '2', text: 'Discuss and share digits to find the sequence.' },
                     { icon: '3', text: 'Submit a guess. If wrong, the alarm sounds.' },
-                    { icon: '4', text: 'Must jail one player after every failed attempt.' }
+                    { icon: '4', text: 'Kick out one player after every failed attempt.' }
                   ].map((step, i) => (
                     <div key={i} className="flex gap-4 items-start">
                       <span className="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-[10px] font-black text-blue-500">{step.icon}</span>
@@ -105,8 +105,8 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayProps) {
                   <h3 className="text-sm font-black uppercase tracking-widest text-white">Victory</h3>
                 </div>
                 <ul className="text-xs text-slate-400 space-y-2 list-disc ml-4">
-                  <li><span className="text-white">Chors:</span> Enter correct code OR jail the Police Agent.</li>
-                  <li><span className="text-white">Police:</span> Last person standing (Jail everyone else).</li>
+                  <li><span className="text-white">Chors:</span> Enter the correct code OR kick out the Traitor.</li>
+                  <li><span className="text-white">Traitor:</span> Last one standing (get every chor kicked out).</li>
                 </ul>
               </section>
 

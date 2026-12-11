@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Shield, Search, Lock, UserX, Gavel, AlertCircle } from 'lucide-react';
 import { HowToPlayModal } from './howToPlay';
+import { generateVaultCode, generateFakeDigit, getFeedback as computeFeedback, getChorDigit, outcomeAfterKick } from './logic';
 
 type GameState = 'setup' | 'reveal' | 'discussion' | 'jail' | 'guess' | 'result';
 
@@ -24,21 +25,8 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
   const startGame = () => {
     const chorCount = playerCount - 1;
 
-    // 1. Generate unique digits
-    let digits: string[] = [];
-    while (digits.length < chorCount) {
-      const num = Math.floor(Math.random() * 10).toString();
-      if (!digits.includes(num)) digits.push(num);
-    }
-
-    // 2. SORT ascending
-    digits.sort((a, b) => parseInt(a) - parseInt(b));
-
-    // 3. Generate fake digit
-    let fake = Math.floor(Math.random() * 10).toString();
-    while (digits.includes(fake)) {
-      fake = Math.floor(Math.random() * 10).toString();
-    }
+    const digits = generateVaultCode(chorCount);
+    const fake = generateFakeDigit(digits);
 
     const pIdx = Math.floor(Math.random() * playerCount);
 
@@ -53,29 +41,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
     setGameState('reveal');
   };
 
-  const getFeedback = (guess: string[]) => {
-    let correct = 0;
-    let misplaced = 0;
-    let tempCode = [...vaultCode];
-    let tempGuess = [...guess];
-
-    tempGuess.forEach((digit, i) => {
-      if (digit === tempCode[i]) {
-        correct++;
-        tempCode[i] = "_";
-        tempGuess[i] = "X";
-      }
-    });
-
-    tempGuess.forEach((digit) => {
-      if (digit !== "X" && tempCode.includes(digit)) {
-        misplaced++;
-        tempCode[tempCode.indexOf(digit)] = "_";
-      }
-    });
-
-    return { correct, misplaced };
-  };
+  const getFeedback = (guess: string[]) => computeFeedback(vaultCode, guess);
 
   const submitGuess = () => {
     const feedback = getFeedback(currentGuess);
@@ -93,9 +59,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
     const newJailed = [...jailedPlayers, idx];
     setJailedPlayers(newJailed);
 
-    if (idx === policeIndex) {
-      setGameState('result');
-    } else if (playerCount - newJailed.length <= 1) {
+    if (outcomeAfterKick(newJailed, policeIndex!, playerCount)) {
       setGameState('result');
     } else {
       // Return to discussion/guess loop after jailing
@@ -135,7 +99,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
 
     case 'reveal':
       const isPolice = revealIndex === policeIndex;
-      const chorDigit = !isPolice ? vaultCode[revealIndex > (policeIndex ?? 0) ? revealIndex - 1 : revealIndex] : null;
+      const chorDigit = getChorDigit(vaultCode, revealIndex, policeIndex ?? 0);
 
       return (
         <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-between text-white text-center">
@@ -149,7 +113,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
                 {isPolice ? (
                   <>
                     <Shield size={64} className="text-blue-500 mx-auto mb-4" />
-                    <h3 className="text-3xl font-black text-blue-500 mb-6 tracking-tighter">POLICE AGENT</h3>
+                    <h3 className="text-3xl font-black text-blue-500 mb-6 tracking-tighter">THE TRAITOR</h3>
                     <p className="text-[10px] text-slate-500 mb-2 uppercase tracking-widest">Master Code (Ascending)</p>
                     <div className="text-3xl font-mono font-black mb-4 tracking-widest bg-white/5 py-2 rounded-xl">{vaultCode.join("")}</div>
                     <p className="text-[10px] text-red-500 mb-2 uppercase tracking-widest font-bold">Your False Digit</p>
@@ -205,7 +169,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
           <div className="text-center w-full bg-white/5 p-6 rounded-[2.5rem] border border-white/10">
             <div className="flex items-center justify-center gap-2 mb-4">
               <Gavel size={20} className={gameState === 'jail' ? 'text-red-500 animate-pulse' : 'text-slate-500'} />
-              <h2 className="text-xl font-black uppercase italic">{gameState === 'jail' ? 'Must Jail Someone' : 'Suspect List'}</h2>
+              <h2 className="text-xl font-black uppercase italic">{gameState === 'jail' ? 'Kick Someone Out' : 'Suspect List'}</h2>
             </div>
             <div className="grid grid-cols-2 gap-2 max-w-sm mx-auto">
               {Array.from({ length: playerCount }).map((_, i) => (
@@ -215,7 +179,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
                   onClick={() => jailPlayer(i)}
                   className={`p-4 rounded-xl border font-black text-xs transition-all ${jailedPlayers.includes(i) ? 'opacity-20 bg-transparent border-white/5 grayscale text-slate-500' : 'bg-white/5 border-white/10 active:bg-red-600 hover:border-red-500/50'}`}
                 >
-                  {jailedPlayers.includes(i) ? 'IN JAIL' : `PLAYER ${i + 1}`}
+                  {jailedPlayers.includes(i) ? 'KICKED OUT' : `PLAYER ${i + 1}`}
                 </button>
               ))}
             </div>
@@ -227,7 +191,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
           {gameState === 'jail' && (
             <div className="flex items-center gap-2 text-red-500 text-[10px] font-black uppercase animate-bounce">
               <AlertCircle size={14} />
-              Jail a player to continue
+              Kick out a player to continue
             </div>
           )}
         </div>
@@ -278,11 +242,11 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
             animate={{ scale: 1, opacity: 1 }}
             className={`p-10 rounded-[4rem] border-2 w-full max-w-sm ${chorsWin ? 'bg-green-500/5 border-green-500 shadow-green-500/10 shadow-2xl' : 'bg-blue-500/5 border-blue-500 shadow-blue-500/10 shadow-2xl'}`}
           >
-            <h2 className="text-5xl font-black uppercase mb-4 leading-none tracking-tighter">{chorsWin ? 'CHORS ESCAPED' : 'POLICE VICTORY'}</h2>
+            <h2 className="text-5xl font-black uppercase mb-4 leading-none tracking-tighter">{chorsWin ? 'CHORS ESCAPED' : 'TRAITOR WINS'}</h2>
             <div className="h-px w-full bg-white/10 my-8" />
             <p className="text-slate-500 text-[10px] font-bold uppercase mb-2 tracking-widest">The Vault Combination</p>
             <div className="text-5xl font-mono font-black text-white tracking-[0.4em] mb-8">{vaultCode.join("")}</div>
-            <p className="text-slate-500 text-[10px] font-bold uppercase mb-2 tracking-widest">The Police Was</p>
+            <p className="text-slate-500 text-[10px] font-bold uppercase mb-2 tracking-widest">The Traitor Was</p>
             <div className="w-20 h-20 bg-blue-600 rounded-3xl flex flex-col items-center justify-center mx-auto shadow-xl shadow-blue-600/20">
               <span className="text-[10px] font-bold uppercase">Player</span>
               <span className="text-3xl font-black">{(policeIndex ?? 0) + 1}</span>
