@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Home, Loader2, ChevronLeft, Flame, Zap } from 'lucide-react';
-import { PaymentScreen } from '../../components/PaymentScreen/PaymentScreen'; 
+import { openUnlockAd } from '../../ads/rewardedAd';
+import { DARES_PER_AD, nextStep, visibleLimit } from './unlock';
 import { APP_CONFIG } from '../../../config';
 
 export function SpicyDares({ onHome }: { onHome: () => void }) {
@@ -9,11 +10,15 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
   const [lockedDares, setLockedDares] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [showPayment, setShowPayment] = useState(false);
+  const [showUnlock, setShowUnlock] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval>>();
+  useEffect(() => () => clearInterval(timer.current), []);
+  const [unlockedByAds, setUnlockedByAds] = useState(() => Number(localStorage.getItem('spicy_unlocked_by_ads')) || 0);
   const [loadError, setLoadError] = useState(false);
 
-  // Load payment status from LocalStorage
-  const [isPaid, setIsPaid] = useState(() => {
+  // Legacy: players who "paid" under the old UPI flow keep everything unlocked
+  const [isPaid] = useState(() => {
     return localStorage.getItem('is_spicy_dares_paid') === 'true';
   });
 
@@ -58,22 +63,39 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
     }
   };
 
+  const allDares = [...freeDares, ...lockedDares];
+  const limit = visibleLimit(allDares.length, unlockedByAds, isPaid);
+
   const handleNext = () => {
-    // Paywall trigger: Show payment screen after the 5th free dare
-    if (!isPaid && index === 4) {
-      setShowPayment(true);
-    } else {
-      const currentPoolSize = isPaid ? lockedDares.length : freeDares.length;
-      setIndex((prev) => (prev + 1) % currentPoolSize);
-    }
+    const step = nextStep(index, allDares.length, unlockedByAds, isPaid);
+    if (step.type === 'unlock') setShowUnlock(true);
+    else setIndex(step.index);
   };
 
-  const handlePaymentSuccess = (txnId: string) => {
-    localStorage.setItem('is_spicy_dares_paid', 'true');
-    localStorage.setItem('spicy_txn_ref', txnId);
-    setIsPaid(true);
-    setShowPayment(false);
-    setIndex(0); // Start fresh on the locked list
+  const finishUnlock = () => {
+    const unlocked = unlockedByAds + DARES_PER_AD;
+    localStorage.setItem('spicy_unlocked_by_ads', String(unlocked));
+    setUnlockedByAds(unlocked);
+    setCountdown(null);
+    setShowUnlock(false);
+    setIndex((i) => i + 1);
+  };
+
+  const handleWatchAd = () => {
+    // Opens synchronously in the click so mobile browsers don't block the tab.
+    const opened = openUnlockAd();
+    if (!opened) return finishUnlock();
+    // Give the ad a few seconds; the countdown only runs while our tab is visible,
+    // so it effectively finishes after the player comes back from the ad.
+    let left = 5;
+    setCountdown(left);
+    clearInterval(timer.current);
+    timer.current = setInterval(() => {
+      if (document.hidden) return;
+      left -= 1;
+      if (left <= 0) { clearInterval(timer.current); finishUnlock(); }
+      else setCountdown(left);
+    }, 1000);
   };
 
   if (isLoading) return (
@@ -90,18 +112,33 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
     </div>
   );
 
-  if (showPayment) {
+  if (showUnlock) {
+    const remaining = allDares.length - limit;
     return (
-      <PaymentScreen 
-        upiId="yourname@upi" 
-        amount={50}
-        onSuccess={handlePaymentSuccess}
-        onCancel={() => setShowPayment(false)}
-      />
+      <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-center gap-8 text-center text-white">
+        <Flame className="text-red-500 w-12 h-12 animate-pulse" />
+        <div>
+          <h2 className="text-3xl font-black uppercase tracking-tighter mb-3">Want more?</h2>
+          <p className="text-slate-400">Watch a short ad to unlock the next {Math.min(DARES_PER_AD, remaining)} dares.</p>
+          <p className="text-slate-600 text-xs mt-2">{remaining} more dares waiting</p>
+        </div>
+        <div className="w-full max-w-sm space-y-4">
+          <button
+            onClick={handleWatchAd}
+            disabled={countdown !== null}
+            className="w-full bg-red-600 py-5 rounded-[2rem] font-black text-xl shadow-xl shadow-red-900/40 active:scale-95 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+          >
+            {countdown !== null ? <><Loader2 className="w-5 h-5 animate-spin" /> Unlocking in {countdown}…</> : 'Watch ad & unlock'}
+          </button>
+          <button onClick={() => { setShowUnlock(false); setIndex(0); }} className="w-full text-slate-500 text-xs font-bold uppercase tracking-widest">
+            Replay free dares
+          </button>
+        </div>
+      </div>
     );
   }
 
-  const currentDareText = isPaid ? lockedDares[index] : freeDares[index];
+  const currentDareText = allDares[index];
 
   return (
     <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-between">
@@ -110,18 +147,18 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
         <div className="flex flex-col items-center">
           <Flame className="text-red-500 w-6 h-6 animate-pulse" />
           <span className="text-[10px] font-black text-red-500 uppercase tracking-widest">
-            {isPaid ? 'Unlocked' : 'Free Preview'}
+            {isPaid || limit === allDares.length ? 'Unlocked' : index < 5 ? 'Free Preview' : 'Unlocked by ad'}
           </span>
         </div>
         <div className="text-[10px] font-mono text-slate-500">
-           {index + 1} / {isPaid ? lockedDares.length : '5'}
+           {index + 1} / {limit}
         </div>
       </div>
 
       <div className="w-full max-w-sm">
         <AnimatePresence mode="wait">
           <motion.div
-            key={`${isPaid}-${index}`}
+            key={index}
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.1 }}
@@ -139,7 +176,7 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
           onClick={handleNext}
           className="w-full bg-red-600 text-white py-5 rounded-[2rem] font-black text-xl shadow-xl shadow-red-900/40 active:scale-95 transition-all"
         >
-          {(!isPaid && index === 4) ? 'UNLOCK 50+ DARES' : 'NEXT DARE'}
+          {index === limit - 1 && limit < allDares.length ? 'UNLOCK MORE DARES' : 'NEXT DARE'}
         </button>
       </div>
     </div>
