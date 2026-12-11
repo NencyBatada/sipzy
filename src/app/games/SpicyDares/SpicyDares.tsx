@@ -10,6 +10,7 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
   const [index, setIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [showPayment, setShowPayment] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   // Load payment status from LocalStorage
   const [isPaid, setIsPaid] = useState(() => {
@@ -40,14 +41,18 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
 
   const loadDares = async () => {
     try {
+      if (!APP_CONFIG.SPICY_SHEET_URL) throw new Error('VITE_SPICY_SHEET_URL is not set');
       const response = await fetch(APP_CONFIG.SPICY_SHEET_URL);
       const text = await response.text();
+      // A missing/wrong URL falls through to the SPA rewrite and returns index.html.
+      if (!response.ok || /^\s*<(!doctype|html)/i.test(text)) throw new Error('Dares sheet did not return CSV');
       const { free, locked } = parseCSV(text);
       
       setFreeDares(free);
       setLockedDares(locked);
     } catch (error) {
       console.error("Error loading dares:", error);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -74,6 +79,14 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
   if (isLoading) return (
     <div className="min-h-screen bg-black flex items-center justify-center">
       <Loader2 className="w-10 h-10 text-red-500 animate-spin" />
+    </div>
+  );
+
+  if (loadError || freeDares.length === 0) return (
+    <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-6 p-6 text-center text-white">
+      <p className="text-slate-400">Couldn't load dares. Please check your connection and try again.</p>
+      <button onClick={() => { setLoadError(false); setIsLoading(true); loadDares(); }} className="bg-red-600 px-6 py-3 rounded-xl font-black uppercase">Retry</button>
+      <button onClick={onHome} className="text-slate-500 text-xs font-bold uppercase tracking-widest">Home</button>
     </div>
   );
 
