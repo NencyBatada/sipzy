@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Clapperboard, Eye, Timer, Check, X, Trophy } from 'lucide-react';
+import { Clapperboard, Eye, Timer, Check, X, Trophy, Beer } from 'lucide-react';
 import { fetchSheet } from '../../lib/sheet';
 import { ShareButton } from '../../components/ShareButton';
 import { LoadingScreen, LoadError } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
-import { Charade, parseCharades, categoriesOf, buildDeck, teamForTurn, isGameOver, winner } from './logic';
+import { Charade, LevelChoice, LEVELS, parseCharades, buildDeck, pointsFor, drinkResult, teamForTurn, isGameOver, winner } from './logic';
 
 // handoff: "Team A, pick an actor" · peek: actor reads the title · acting: timer runs · scored: turn result
 type Stage = 'setup' | 'handoff' | 'peek' | 'acting' | 'scored' | 'final';
@@ -27,7 +27,7 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
     try { const t = JSON.parse(localStorage.getItem(TEAMS_KEY) || ''); if (t?.length === 2) return t; } catch { /* ignore */ }
     return ['Team A', 'Team B'];
   });
-  const [category, setCategory] = useState('All');
+  const [level, setLevel] = useState<LevelChoice>('Mixed');
   const [seconds, setSeconds] = useState(90);
   const [rounds, setRounds] = useState(5);
 
@@ -73,14 +73,15 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
 
   const startGame = () => {
     localStorage.setItem(TEAMS_KEY, JSON.stringify(teams));
-    setDeck(buildDeck(items, category));
+    setDeck(buildDeck(items, level));
     setTurn(0);
     setScores([0, 0]);
     setStage('handoff');
   };
 
   const endTurn = (guessed: boolean) => {
-    if (guessed) setScores((s) => (team === 0 ? [s[0] + 1, s[1]] : [s[0], s[1] + 1]));
+    const pts = current ? pointsFor(current.level) : 1;
+    if (guessed) setScores((s) => (team === 0 ? [s[0] + pts, s[1]] : [s[0], s[1] + pts]));
     setLastGuessed(guessed);
     setStage('scored');
   };
@@ -110,14 +111,13 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
 
   switch (stage) {
     case 'setup': {
-      const cats = ['All', ...categoriesOf(items)];
       return (
         <div className={`${page} gap-6 py-10`}>
           <Clapperboard className="text-amber-500" size={44} />
           <div>
             <h1 className="text-4xl font-black uppercase italic">Dumb Charades</h1>
             <p className="text-slate-400 text-sm mt-3 max-w-xs mx-auto">
-              Split into two teams. One player acts out a movie without speaking, and their team has to guess it before time runs out.
+              Two teams. One player acts out a Bollywood movie without speaking. Guess it and the other team drinks. Miss it and your team drinks!
             </p>
           </div>
 
@@ -138,8 +138,13 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
               </div>
             </div>
             <div>
-              <p className="text-sm font-bold text-slate-300 mb-2">Category</p>
-              <div className="flex flex-wrap gap-2">{cats.map((c) => <button key={c} onClick={() => setCategory(c)} className={chip(category === c)}>{c}</button>)}</div>
+              <p className="text-sm font-bold text-slate-300 mb-2">Level</p>
+              <div className="flex flex-wrap gap-2">
+                {(['Mixed', ...LEVELS] as LevelChoice[]).map((l) => (
+                  <button key={l} onClick={() => setLevel(l)} disabled={l !== 'Mixed' && !items.some((c) => c.level === l)} className={`${chip(level === l)} disabled:opacity-30`}>{l}</button>
+                ))}
+              </div>
+              <p className="text-xs text-slate-500 mt-2">Easy = 1 sip / point · Medium = 2 · Hard = 3</p>
             </div>
             <div>
               <p className="text-sm font-bold text-slate-300 mb-2">Time per turn</p>
@@ -175,7 +180,7 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
         <div className={`${page} justify-between py-10`}>
           <p className="text-slate-400 text-sm">Actor only. Act this out, no talking!</p>
           <div className="w-full max-w-sm rounded-[2.5rem] border-2 border-amber-500 bg-amber-500/5 p-8">
-            <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">{current?.category}</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">{current?.level} · {current ? pointsFor(current.level) : 1} pts</p>
             <p className="text-4xl font-black leading-tight break-words">{current?.title}</p>
           </div>
           <button onClick={() => { setTimeLeft(seconds); setStage('acting'); }} className={`${primaryBtn} flex items-center justify-center gap-2`}><Timer size={20} /> Start the timer</button>
@@ -210,20 +215,31 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
       );
     }
 
-    case 'scored':
+    case 'scored': {
+      const lvl = current?.level ?? 'Easy';
+      const drink = drinkResult(team, lastGuessed, lvl);
       return (
         <div className={`${page} justify-between py-10`}>
           <Scoreboard />
-          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-            <p className={`text-4xl font-black uppercase ${lastGuessed ? 'text-green-400' : 'text-red-400'}`}>{lastGuessed ? '+1 point!' : timeLeft <= 0 ? "Time's up!" : 'No point'}</p>
-            <p className="text-slate-400 mt-6 text-sm">It was</p>
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full max-w-sm">
+            <p className={`text-4xl font-black uppercase ${lastGuessed ? 'text-green-400' : 'text-red-400'}`}>
+              {lastGuessed ? `+${pointsFor(lvl)} point${pointsFor(lvl) > 1 ? 's' : ''}!` : timeLeft <= 0 ? "Time's up!" : 'No point'}
+            </p>
+            <p className="text-slate-400 mt-4 text-sm">It was</p>
             <p className="text-3xl font-black mt-1 break-words">{current?.title}</p>
+            <div className="mt-8 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-center justify-center gap-3">
+              <Beer className="text-amber-400 shrink-0" size={28} />
+              <p className="text-lg font-black text-left">
+                {teamName(drink.team)} drinks {drink.sips} sip{drink.sips > 1 ? 's' : ''}!
+              </p>
+            </div>
           </motion.div>
           <button onClick={nextTurn} className={primaryBtn}>
             {isGameOver(turn + 1, rounds, deck.length - 1) ? 'See results' : `Next: ${teamName(teamForTurn(turn + 1))}`}
           </button>
         </div>
       );
+    }
 
     case 'final': {
       const w = winner(scores);
