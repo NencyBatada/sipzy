@@ -5,8 +5,9 @@ import { ChallengeScreen } from './games/SipAndDare/ChallengeScreen';
 import { TruthOrTruth } from './games/TruthOrTruth/TruthOrTruth';
 import { SpyGame } from '../app/games/SpyGame/SpyGame';
 import { HeistGame } from './games/HeistGame/HeistGame';
+import { SpicyDares } from './games/SpicyDares/SpicyDares';
 
-type Screen = 'landing' | 'setup' | 'game' | 'truth' | 'spy' | 'heist';
+type Screen = 'landing' | 'setup' | 'game' | 'truth' | 'spy' | 'heist' | 'spicy';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<Screen>(() => {
@@ -32,6 +33,8 @@ export default function App() {
       setCurrentScreen('spy');
     } else if (gameId === 'heist-game') {
       setCurrentScreen('heist')
+    } else if (gameId === 'spicy-dares') {
+      setCurrentScreen('spicy')
     }
   };
 
@@ -84,6 +87,11 @@ export default function App() {
 
       {currentScreen === 'heist' && (
         <HeistGame
+          onHome={handleBackToLanding} />
+      )}
+
+      {currentScreen === 'spicy' && (
+        <SpicyDares
           onHome={handleBackToLanding} />
       )}
     </>
