@@ -19,6 +19,10 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
   const [unlockedByAds, setUnlockedByAds] = useState(() => Number(localStorage.getItem('spicy_unlocked_by_ads')) || 0);
   const [loadError, setLoadError] = useState(false);
 
+  // Payments are switched off for now; dares unlock by watching an ad instead.
+  // The UPI payment screen is kept for later in components/PaymentScreen/PaymentScreen.tsx.
+  // To bring it back: render <PaymentScreen upiId=... amount=... onSuccess=... onCancel=... />
+  // instead of the unlock screen, and set 'is_spicy_dares_paid' on success (read below).
   // Legacy: players who "paid" under the old UPI flow keep everything unlocked
   const [isPaid] = useState(() => {
     return localStorage.getItem('is_spicy_dares_paid') === 'true';

@@ -8,6 +8,9 @@ import { SpyGame } from '../app/games/SpyGame/SpyGame';
 import { HeistGame } from './games/HeistGame/HeistGame';
 import { SpicyDares } from './games/SpicyDares/SpicyDares';
 import { DumbCharades } from './games/DumbCharades/DumbCharades';
+import { AgeGate } from './components/AgeGate';
+import { PrivacyPolicy } from './components/PrivacyPolicy';
+import { PageMeta } from './components/PageMeta';
 
 // Game id (from LandingScreen) -> URL
 export const GAME_ROUTES: Record<string, string> = {
@@ -51,6 +54,8 @@ function AppRoutes() {
   };
 
   return (
+    <>
+    <PageMeta />
     <Routes>
       <Route path="/" element={<LandingScreen onGameSelect={handleGameSelect} />} />
       <Route
@@ -69,9 +74,14 @@ function AppRoutes() {
       <Route path="/spyfall" element={<SpyGame onHome={handleBackToLanding} />} />
       <Route path="/imposter" element={<HeistGame onHome={handleBackToLanding} />} />
       <Route path="/dumb-charades" element={<DumbCharades onHome={handleBackToLanding} />} />
-      <Route path="/spicy-dares" element={<SpicyDares onHome={handleBackToLanding} />} />
+      <Route
+        path="/spicy-dares"
+        element={<AgeGate onDecline={handleBackToLanding}><SpicyDares onHome={handleBackToLanding} /></AgeGate>}
+      />
+      <Route path="/privacy" element={<PrivacyPolicy onHome={() => navigate('/')} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
 

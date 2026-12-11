@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { ShareButton } from './ShareButton';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Gamepad2, Zap, Lock, ShieldAlert, Skull, Flame, Clapperboard } from 'lucide-react';
 
@@ -177,6 +178,9 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
         >
           <ShareButton className="mb-4" />
           <p>More games coming soon! 🎉</p>
+          <Link to="/privacy" className="inline-block mt-3 text-xs text-slate-500 underline">
+            Privacy Policy
+          </Link>
         </motion.div>
       </div>
 
