@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { LandingScreen } from './components/LandingScreen';
 import { PlayerSetup } from './games/SipAndDare/PlayerSetup';
 import { ChallengeScreen } from './games/SipAndDare/ChallengeScreen';
@@ -7,12 +8,17 @@ import { SpyGame } from '../app/games/SpyGame/SpyGame';
 import { HeistGame } from './games/HeistGame/HeistGame';
 import { SpicyDares } from './games/SpicyDares/SpicyDares';
 
-type Screen = 'landing' | 'setup' | 'game' | 'truth' | 'spy' | 'heist' | 'spicy';
+// Game id (from LandingScreen) -> URL
+export const GAME_ROUTES: Record<string, string> = {
+  'sip-dare': '/sip-and-dare',
+  'truth-truth': '/truth-or-truth',
+  'spy-game': '/spyfall',
+  'heist-game': '/imposter',
+  'spicy-dares': '/spicy-dares',
+};
 
-export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<Screen>(() => {
-    return (localStorage.getItem('app_screen') as Screen) || 'landing';
-  });
+function AppRoutes() {
+  const navigate = useNavigate();
 
   const [players, setPlayers] = useState<string[]>(() => {
     const saved = localStorage.getItem('app_players');
@@ -20,80 +26,56 @@ export default function App() {
   });
 
   useEffect(() => {
-    localStorage.setItem('app_screen', currentScreen);
     localStorage.setItem('app_players', JSON.stringify(players));
-  }, [currentScreen, players]);
+  }, [players]);
 
   const handleGameSelect = (gameId: string) => {
-    if (gameId === 'sip-dare') {
-      setCurrentScreen('setup');
-    } else if (gameId === 'truth-truth') {
-      setCurrentScreen('truth');
-    } else if (gameId === 'spy-game') {
-      setCurrentScreen('spy');
-    } else if (gameId === 'heist-game') {
-      setCurrentScreen('heist')
-    } else if (gameId === 'spicy-dares') {
-      setCurrentScreen('spicy')
-    }
+    const path = GAME_ROUTES[gameId];
+    if (path) navigate(path);
   };
 
   const handleStartGame = (playerList: string[]) => {
     setPlayers(playerList);
-    setCurrentScreen('game');
+    navigate('/sip-and-dare/play');
   };
 
   const handleBackToLanding = () => {
-    localStorage.removeItem('app_screen');
+    localStorage.removeItem('app_screen'); // legacy key from before routing
     localStorage.removeItem('app_players');
     localStorage.removeItem('game_player_index');
     localStorage.removeItem('game_current_challenge');
-
-    setCurrentScreen('landing');
     setPlayers([]);
+    navigate('/');
   };
 
   return (
-    <>
-      {currentScreen === 'landing' && (
-        <LandingScreen onGameSelect={handleGameSelect} />
-      )}
+    <Routes>
+      <Route path="/" element={<LandingScreen onGameSelect={handleGameSelect} />} />
+      <Route
+        path="/sip-and-dare"
+        element={<PlayerSetup onStart={handleStartGame} onBack={handleBackToLanding} />}
+      />
+      <Route
+        path="/sip-and-dare/play"
+        element={
+          players.length > 0
+            ? <ChallengeScreen players={players} onHome={handleBackToLanding} />
+            : <Navigate to="/sip-and-dare" replace />
+        }
+      />
+      <Route path="/truth-or-truth" element={<TruthOrTruth onHome={handleBackToLanding} />} />
+      <Route path="/spyfall" element={<SpyGame onHome={handleBackToLanding} />} />
+      <Route path="/imposter" element={<HeistGame onHome={handleBackToLanding} />} />
+      <Route path="/spicy-dares" element={<SpicyDares onHome={handleBackToLanding} />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
 
-      {currentScreen === 'setup' && (
-        <PlayerSetup
-          onStart={handleStartGame}
-          onBack={handleBackToLanding}
-        />
-      )}
-
-      {currentScreen === 'game' && (
-        <ChallengeScreen
-          players={players}
-          onHome={handleBackToLanding}
-        />
-      )}
-
-      {currentScreen === 'truth' && (
-        <TruthOrTruth
-          onHome={handleBackToLanding}
-        />
-      )}
-
-      {currentScreen === 'spy' && (
-        <SpyGame
-          onHome={handleBackToLanding}
-        />
-      )}
-
-      {currentScreen === 'heist' && (
-        <HeistGame
-          onHome={handleBackToLanding} />
-      )}
-
-      {currentScreen === 'spicy' && (
-        <SpicyDares
-          onHome={handleBackToLanding} />
-      )}
-    </>
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }
