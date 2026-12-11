@@ -4,6 +4,7 @@ import { ShieldAlert, RotateCcw, Home, Sparkles, Search, Info, X, Timer } from '
 import { fetchSheet } from '../../lib/sheet';
 import { getPlayers } from '../../lib/players';
 import { ExitButton } from '../../components/ExitButton';
+import { PlayersEditor } from '../../components/Players';
 import { LoadingScreen, LoadError } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
 
@@ -12,7 +13,8 @@ type GameState = 'setup' | 'reveal' | 'playing' | 'result';
 export function SpyGame({ onHome }: { onHome: () => void }) {
   const [gameState, setGameState] = useState<GameState>('setup');
   // Names come from the shared player list; the count defaults to it.
-  const [savedNames] = useState(getPlayers);
+  const [savedNames, setSavedNames] = useState(getPlayers);
+  const [editingNames, setEditingNames] = useState(false);
   const [playerCount, setPlayerCount] = useState(() => Math.min(20, Math.max(3, getPlayers().length)));
   const nameOf = (i: number) => savedNames[i] || `Player ${i + 1}`;
   const [spyCount, setSpyCount] = useState(1);
@@ -117,10 +119,18 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
               <span className="text-5xl font-bold leading-none">{playerCount}</span>
               <button onClick={() => setPlayerCount(Math.min(20, playerCount + 1))} className="text-3xl opacity-50">+</button>
             </div>
-            {savedNames.length > 0 && (
-              <p className="text-slate-400 text-xs text-center">
-                {Array.from({ length: playerCount }, (_, i) => nameOf(i)).join(', ')}
-              </p>
+            <p className="text-slate-400 text-xs text-center">
+              {savedNames.length > 0 ? Array.from({ length: playerCount }, (_, i) => nameOf(i)).join(', ') : 'Players will be numbered'}
+            </p>
+            <button onClick={() => setEditingNames(true)} className="text-cyan-400 text-xs font-bold underline">
+              {savedNames.length > 0 ? 'Edit names' : 'Add names'}
+            </button>
+            {editingNames && (
+              <PlayersEditor onClose={(n) => {
+                setSavedNames(n);
+                if (n.length >= 3) setPlayerCount(Math.min(20, n.length));
+                setEditingNames(false);
+              }} />
             )}
           </div>
 
