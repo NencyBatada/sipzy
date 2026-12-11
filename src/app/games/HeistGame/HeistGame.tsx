@@ -2,6 +2,8 @@ import { useState, useRef } from 'react';
 import { motion } from 'motion/react';
 import { Shield, Search, Lock, Gavel, AlertCircle, Users, Eye, ArrowRight } from 'lucide-react';
 import { HowToPlayModal } from './howToPlay';
+import { ShareButton } from '../../components/ShareButton';
+import { playersForGame, savePlayers } from '../../lib/players';
 import { generateVaultCode, generateFakeDigit, getFeedback, getChorDigit, outcomeAfterKick } from './logic';
 
 // pass: "hand the phone to X" · reveal: X sees their role · discussion · kick: vote after a wrong code
@@ -9,17 +11,9 @@ type GameState = 'setup' | 'pass' | 'reveal' | 'discussion' | 'kick' | 'guess' |
 
 const MIN_PLAYERS = 4;
 const MAX_PLAYERS = 10;
-const NAMES_KEY = 'imposter_player_names';
 
 const defaultName = (i: number) => `Player ${i + 1}`;
-
-function loadNames(): string[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(NAMES_KEY) || '[]');
-    if (Array.isArray(saved) && saved.length >= MIN_PLAYERS) return saved.slice(0, MAX_PLAYERS);
-  } catch { /* ignore */ }
-  return Array.from({ length: 5 }, (_, i) => defaultName(i));
-}
+const loadNames = () => playersForGame(MIN_PLAYERS, MAX_PLAYERS);
 
 export function HeistGame({ onHome }: { onHome: () => void }) {
   const [gameState, setGameState] = useState<GameState>('setup');
@@ -45,7 +39,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
   };
 
   const startGame = () => {
-    localStorage.setItem(NAMES_KEY, JSON.stringify(names));
+    savePlayers(names);
     const digits = generateVaultCode(playerCount - 1);
     setVaultCode(digits);
     setFakeDigit(generateFakeDigit(digits));
@@ -314,6 +308,7 @@ export function HeistGame({ onHome }: { onHome: () => void }) {
             <div className="text-4xl font-mono font-black tracking-[0.3em]">{vaultCode.join('')}</div>
           </motion.div>
           <button onClick={startGame} className="w-full max-w-sm bg-white text-black py-5 rounded-2xl font-black uppercase tracking-tighter mt-10">Play again</button>
+          <ShareButton path="/imposter" text="We just played Traitor amongst Chors, try it! 🕵️" label="Share this game" className="mt-4" />
           <button onClick={() => setGameState('setup')} className="mt-4 text-slate-400 font-bold uppercase text-xs tracking-widest">Change players</button>
           <button onClick={onHome} className="mt-4 text-slate-600 font-bold uppercase text-xs tracking-widest">Exit game</button>
         </div>

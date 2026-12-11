@@ -4,6 +4,8 @@ import { Home, Loader2, ChevronLeft, Flame, Zap } from 'lucide-react';
 import { openUnlockAd } from '../../ads/rewardedAd';
 import { DARES_PER_AD, nextStep, visibleLimit } from './unlock';
 import { APP_CONFIG } from '../../../config';
+import { fetchSheet } from '../../lib/sheet';
+import { LoadingScreen, LoadError } from '../../components/LoadState';
 
 export function SpicyDares({ onHome }: { onHome: () => void }) {
   const [freeDares, setFreeDares] = useState<string[]>([]);
@@ -46,11 +48,7 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
 
   const loadDares = async () => {
     try {
-      if (!APP_CONFIG.SPICY_SHEET_URL) throw new Error('VITE_SPICY_SHEET_URL is not set');
-      const response = await fetch(APP_CONFIG.SPICY_SHEET_URL);
-      const text = await response.text();
-      // A missing/wrong URL falls through to the SPA rewrite and returns index.html.
-      if (!response.ok || /^\s*<(!doctype|html)/i.test(text)) throw new Error('Dares sheet did not return CSV');
+      const text = await fetchSheet(APP_CONFIG.SPICY_SHEET_URL);
       const { free, locked } = parseCSV(text);
       
       setFreeDares(free);
@@ -98,18 +96,10 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
     }, 1000);
   };
 
-  if (isLoading) return (
-    <div className="min-h-screen bg-black flex items-center justify-center">
-      <Loader2 className="w-10 h-10 text-red-500 animate-spin" />
-    </div>
-  );
+  if (isLoading) return <LoadingScreen label="Loading dares…" accent="text-red-500" />;
 
   if (loadError || freeDares.length === 0) return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-6 p-6 text-center text-white">
-      <p className="text-slate-400">Couldn't load dares. Please check your connection and try again.</p>
-      <button onClick={() => { setLoadError(false); setIsLoading(true); loadDares(); }} className="bg-red-600 px-6 py-3 rounded-xl font-black uppercase">Retry</button>
-      <button onClick={onHome} className="text-slate-500 text-xs font-bold uppercase tracking-widest">Home</button>
-    </div>
+    <LoadError what="dares" onHome={onHome} onRetry={() => { setLoadError(false); setIsLoading(true); loadDares(); }} />
   );
 
   if (showUnlock) {

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Clapperboard, Loader2, Eye, Timer, Check, X, Trophy } from 'lucide-react';
+import { Clapperboard, Eye, Timer, Check, X, Trophy } from 'lucide-react';
+import { fetchSheet } from '../../lib/sheet';
+import { ShareButton } from '../../components/ShareButton';
+import { LoadingScreen, LoadError } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
 import { Charade, parseCharades, categoriesOf, buildDeck, teamForTurn, isGameOver, winner } from './logic';
 
@@ -40,11 +43,8 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
     setLoading(true);
     setLoadError(false);
     try {
-      if (!APP_CONFIG.CHARADES_SHEET_URL) throw new Error('VITE_CHARADES_SHEET_URL is not set');
-      const res = await fetch(APP_CONFIG.CHARADES_SHEET_URL);
-      const text = await res.text();
-      const parsed = res.ok ? parseCharades(text) : [];
-      if (parsed.length === 0 || /^\s*<(!doctype|html)/i.test(text)) throw new Error('Charades sheet did not return CSV');
+      const parsed = parseCharades(await fetchSheet(APP_CONFIG.CHARADES_SHEET_URL));
+      if (parsed.length === 0) throw new Error('Charades sheet is empty');
       setItems(parsed);
     } catch (e) {
       console.error('Error loading charades:', e);
@@ -105,15 +105,8 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
     </div>
   );
 
-  if (loading) return <div className={`${page} justify-center`}><Loader2 className="text-amber-500 animate-spin" size={36} /><p className="text-slate-400 mt-4">Loading movies…</p></div>;
-
-  if (loadError) return (
-    <div className={`${page} justify-center gap-6`}>
-      <p className="text-slate-400">Couldn't load the charades list. Please check your connection and try again.</p>
-      <button onClick={load} className="bg-amber-500 text-black px-6 py-3 rounded-xl font-black uppercase">Retry</button>
-      <button onClick={onHome} className="text-slate-500 text-xs font-bold uppercase tracking-widest">Home</button>
-    </div>
-  );
+  if (loading) return <LoadingScreen label="Loading movies…" accent="text-amber-500" />;
+  if (loadError) return <LoadError what="movies" onRetry={load} onHome={onHome} />;
 
   switch (stage) {
     case 'setup': {
@@ -241,6 +234,7 @@ export function DumbCharades({ onHome }: { onHome: () => void }) {
           <Scoreboard />
           {deck.length === 0 && <p className="text-slate-500 text-sm">You've played every movie in this category.</p>}
           <button onClick={startGame} className={primaryBtn}>Play again</button>
+          <ShareButton path="/dumb-charades" text="Dumb Charades on your phone, try it at your next party! 🎬" label="Share this game" />
           <button onClick={() => setStage('setup')} className="text-slate-400 font-bold uppercase text-xs tracking-widest">Change settings</button>
           <button onClick={onHome} className="text-slate-600 font-bold uppercase text-xs tracking-widest">Exit game</button>
         </div>

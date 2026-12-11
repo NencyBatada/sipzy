@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { ShareButton } from './ShareButton';
 import { useState } from 'react';
 import { Gamepad2, Zap, Lock, ShieldAlert, Skull, Flame, Clapperboard } from 'lucide-react';
 
@@ -19,7 +20,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
     {
       id: 'sip-dare',
       name: 'Sip & Dare',
-      description: 'Challenges that spice up the party',
+      description: 'Take turns doing dares, or take a sip',
       icon: Zap,
       available: true,
       gradient: 'from-fuchsia-500 to-purple-600',
@@ -28,7 +29,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
     {
       id: 'spy-game',
       name: 'Spyfall',
-      description: 'Unmask the impostor',
+      description: 'Everyone knows the secret word except the spy',
       icon: ShieldAlert,
       available: true,
       gradient: 'from-yellow-500 to-green-600',
@@ -37,7 +38,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
     {
       id: 'truth-truth',
       name: 'Truth or Truth',
-      description: 'No escape from the truth',
+      description: 'Answer honest questions, from soft to extreme',
       icon: Gamepad2,
       available: true,
       gradient: 'from-cyan-500 to-blue-600',
@@ -46,7 +47,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
     {
       id: 'heist-game',
       name: "Imposter Game",
-      description: 'Eliminate them all or break the vault',
+      description: 'Crack the code together and catch the liar',
       icon: Skull,
       available: true,
       gradient: 'from-gray-600 via-black-300 to-gray-900',
@@ -55,7 +56,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
     {
       id: 'dumb-charades',
       name: 'Dumb Charades',
-      description: 'Act it out, no talking allowed',
+      description: 'Act out movies in teams, no talking allowed',
       icon: Clapperboard,
       available: true,
       gradient: 'from-amber-400 to-orange-600',
@@ -64,7 +65,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
     {
       id: 'spicy-dares',
       name: 'Intimacy (21+)',
-      description: 'Extreme spicy dares for couples',
+      description: 'Spicy dares for couples',
       icon: Flame,
       available: true,
       gradient: 'from-rose-600 via-pink-700 to-white',
@@ -174,7 +175,8 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
           transition={{ delay: 0.5 }}
           className="text-center mt-4 text-slate-500 text-sm"
         >
-          More games coming soon! 🎉
+          <ShareButton className="mb-4" />
+          <p>More games coming soon! 🎉</p>
         </motion.div>
       </div>
 

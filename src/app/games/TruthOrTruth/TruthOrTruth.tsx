@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Home, RefreshCcw, Loader2, ChevronLeft } from 'lucide-react';
+import { Home, RefreshCcw, ChevronLeft } from 'lucide-react';
+import { fetchSheet } from '../../lib/sheet';
+import { LoadingScreen, LoadError } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
 
 type Difficulty = 'Soft' | 'Spicy' | 'Extreme';
@@ -14,6 +16,7 @@ export function TruthOrTruth({ onHome }: { onHome: () => void }) {
   const [level, setLevel] = useState<Difficulty | null>(null);
   const [index, setIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     loadTruths();
@@ -38,13 +41,15 @@ export function TruthOrTruth({ onHome }: { onHome: () => void }) {
   };
 
   const loadTruths = async () => {
+    setIsLoading(true);
+    setLoadError(false);
     try {
-      const response = await fetch(APP_CONFIG.TRUTH_SHEET_URL);
-      const text = await response.text();
+      const text = await fetchSheet(APP_CONFIG.TRUTH_SHEET_URL);
       const data = parseCSV(text);
       setQuestions(data);
     } catch (error) {
       console.error("Error loading truths:", error);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -57,13 +62,8 @@ export function TruthOrTruth({ onHome }: { onHome: () => void }) {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-cyan-500 animate-spin" />
-      </div>
-    );
-  }
+  if (isLoading) return <LoadingScreen label="Loading questions…" accent="text-cyan-500" />;
+  if (loadError) return <LoadError onRetry={loadTruths} onHome={onHome} />;
 
   // 1. Level Picker
   if (!level) {
