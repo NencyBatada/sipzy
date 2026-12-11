@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Home, RotateCcw, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowRight, Home, RotateCcw, Sparkles } from 'lucide-react';
+import { fetchSheet } from '../../lib/sheet';
+import { LoadingScreen } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
 
 interface ChallengeScreenProps {
@@ -76,9 +78,7 @@ const parseCSV = (text: string) => {
 
   const loadChallenges = async () => {
     try {
-      const response = await fetch(GOOGLE_SHEET_URL);
-      if (!response.ok) throw new Error("Network error");
-      const text = await response.text();
+      const text = await fetchSheet(GOOGLE_SHEET_URL);
       const parsedData = parseCSV(text);
       setChallenges(parsedData);
       // ONLY pick a new challenge if we don't have one saved in localStorage
@@ -160,11 +160,7 @@ const pickRandomChallenge = (source: Challenge[], used: Set<string>, intensity: 
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-purple-500 animate-spin" />
-      </div>
-    );
+    return <LoadingScreen label="Loading dares…" />;
   }
 
   return (

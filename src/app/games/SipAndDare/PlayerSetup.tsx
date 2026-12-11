@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserPlus, X, Play, ArrowLeft, Sparkles } from 'lucide-react';
+import { getPlayers, savePlayers } from '../../lib/players';
 
 interface PlayerSetupProps {
   onStart: (players: string[]) => void;
@@ -8,8 +9,12 @@ interface PlayerSetupProps {
 }
 
 export function PlayerSetup({ onStart, onBack }: PlayerSetupProps) {
-  // Start with 2 slots as a default
-  const [players, setPlayers] = useState<string[]>(['', '']);
+  // Prefill from the shared player list (at least 2 slots)
+  const [players, setPlayers] = useState<string[]>(() => {
+    const saved = getPlayers().slice(0, 10);
+    while (saved.length < 2) saved.push('');
+    return saved;
+  });
   const [error, setError] = useState('');
 
   const addPlayer = () => {
@@ -44,6 +49,7 @@ export function PlayerSetup({ onStart, onBack }: PlayerSetupProps) {
       return;
     }
 
+    savePlayers(finalPlayers);
     onStart(finalPlayers);
   };
 

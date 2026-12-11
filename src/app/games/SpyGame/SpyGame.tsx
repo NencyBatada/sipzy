@@ -1,13 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldAlert, RotateCcw, Home, Sparkles, Search, Info, X, Loader2, Timer } from 'lucide-react';
+import { ShieldAlert, RotateCcw, Home, Sparkles, Search, Info, X, Timer } from 'lucide-react';
+import { fetchSheet } from '../../lib/sheet';
+import { getPlayers } from '../../lib/players';
+import { LoadingScreen, LoadError } from '../../components/LoadState';
 import { APP_CONFIG } from '../../../config';
 
 type GameState = 'setup' | 'reveal' | 'playing' | 'result';
 
 export function SpyGame({ onHome }: { onHome: () => void }) {
   const [gameState, setGameState] = useState<GameState>('setup');
-  const [playerCount, setPlayerCount] = useState(3);
+  // Names come from the shared player list; the count defaults to it.
+  const [savedNames] = useState(getPlayers);
+  const [playerCount, setPlayerCount] = useState(() => Math.min(20, Math.max(3, getPlayers().length)));
+  const nameOf = (i: number) => savedNames[i] || `Player ${i + 1}`;
   const [spyCount, setSpyCount] = useState(1);
   const [spyIndices, setSpyIndices] = useState<number[]>([]);
   const [startingPlayer, setStartingPlayer] = useState<number | null>(null);
@@ -18,15 +24,17 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
   const [timeLeft, setTimeLeft] = useState(300);
   const [showInstructions, setShowInstructions] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     loadSecrets();
   }, []);
 
   const loadSecrets = async () => {
+    setIsLoading(true);
+    setLoadError(false);
     try {
-      const response = await fetch(APP_CONFIG.SPY_SHEET_URL);
-      const text = await response.text();
+      const text = await fetchSheet(APP_CONFIG.SPY_SHEET_URL);
       const rows = text.split(/\r?\n/)
         .filter(row => row.trim() !== '')
         .map(row => row.replace(/^"|"$/g, '').trim());
@@ -34,7 +42,8 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
       // If your sheet has NO header, change slice(1) to slice(0)
       setAllSecrets(rows.length > 1 ? rows.slice(1) : rows);
     } catch (error) {
-      setAllSecrets(["Pizza", "The Moon", "Elon Musk", "A Samurai"]);
+      console.error('Error loading spy words:', error);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -82,8 +91,9 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
   }, [gameState, timeLeft]);
 
   if (isLoading) {
-    return <div className="min-h-screen bg-slate-950 flex items-center justify-center"><Loader2 className="text-cyan-500 animate-spin" /></div>;
+    return <LoadingScreen label="Loading secret words…" accent="text-cyan-500" />;
   }
+  if (loadError) return <LoadError onRetry={loadSecrets} onHome={onHome} what="secret words" />;
 
   // --- RENDER LOGIC ---
   switch (gameState) {
@@ -106,6 +116,11 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
               <span className="text-5xl font-bold leading-none">{playerCount}</span>
               <button onClick={() => setPlayerCount(Math.min(20, playerCount + 1))} className="text-3xl opacity-50">+</button>
             </div>
+            {savedNames.length > 0 && (
+              <p className="text-slate-400 text-xs text-center">
+                {Array.from({ length: playerCount }, (_, i) => nameOf(i)).join(', ')}
+              </p>
+            )}
           </div>
 
           {allowedSpies.length > 1 && (
@@ -145,7 +160,7 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
       return (
         <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-between text-white text-center">
           <div className="mt-12">
-            <span className="text-cyan-500 font-black text-lg tracking-widest uppercase">Player {revealIndex + 1}</span>
+            <span className="text-cyan-500 font-black text-lg tracking-widest uppercase">{nameOf(revealIndex)}</span>
             <p className="text-slate-500 text-sm mt-2">Privacy Check: Tap to see your secret</p>
           </div>
           <motion.div onClick={() => setIsRevealed(!isRevealed)} className={`w-full max-w-sm aspect-[4/5] rounded-[3rem] border-2 flex flex-col items-center justify-center p-8 transition-all duration-500 ${isRevealed ? 'bg-slate-900 border-cyan-500 shadow-2xl shadow-cyan-500/20' : 'bg-slate-900/50 border-white/10 border-dashed'}`}>
@@ -197,7 +212,7 @@ export function SpyGame({ onHome }: { onHome: () => void }) {
           </div>
           <div className="text-center text-white">
              <span className="text-cyan-500 font-bold uppercase text-[10px] tracking-[0.3em]">Round Leader</span>
-             <h2 className="text-6xl font-black mt-4">P{startingPlayer! + 1}</h2>
+             <h2 className="text-6xl font-black mt-4">{nameOf(startingPlayer!)}</h2>
              <p className="text-slate-500 mt-6 max-w-[220px] mx-auto text-sm italic">"Ask a question to any player about the secret."</p>
           </div>
           <button onClick={() => setGameState('result')} className="w-full max-w-sm bg-red-600 text-white py-5 rounded-2xl font-black uppercase">Reveal the Spies</button>
