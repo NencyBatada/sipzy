@@ -1,25 +1,17 @@
 import { APP_CONFIG } from '../../config';
 
 /**
- * Show a Monetag rewarded ad if one is set up, then resolve.
+ * Open the Monetag Direct Link ad in a new tab.
  *
- * Monetag's rewarded SDK exposes `window.show_<zoneId>()`, which returns a promise
- * that resolves once the ad has been watched. If no zone is configured, the SDK isn't
- * loaded (ad blocker) or there's no ad to show, we resolve anyway so players are
- * never stuck: the unlock is a nice-to-have revenue source, not a hard gate.
+ * Must be called synchronously inside a click handler (before any `await`),
+ * otherwise mobile browsers treat it as a popup and block it.
+ * Returns false when no Direct Link is configured; callers then unlock
+ * straight away so players are never stuck.
  */
-export async function showRewardedAd(timeoutMs = 60_000): Promise<'watched' | 'skipped'> {
-  const zone = APP_CONFIG.REWARDED_ZONE_ID;
-  const show = zone ? (window as any)[`show_${zone}`] : undefined;
-  if (typeof show !== 'function') return 'skipped';
-
-  try {
-    await Promise.race([
-      show(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('ad timeout')), timeoutMs)),
-    ]);
-    return 'watched';
-  } catch {
-    return 'skipped';
-  }
+export function openUnlockAd(): boolean {
+  const url = APP_CONFIG.UNLOCK_AD_URL;
+  if (!url) return false;
+  // With 'noopener' window.open returns null even on success, so don't check it.
+  window.open(url, '_blank', 'noopener');
+  return true;
 }
