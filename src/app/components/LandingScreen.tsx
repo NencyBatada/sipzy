@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { ShareButton } from './ShareButton';
+import { PlayersCard } from './Players';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Gamepad2, Zap, Lock, ShieldAlert, Skull, Flame, Clapperboard } from 'lucide-react';
@@ -98,6 +99,8 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
         <p className="text-slate-400 text-lg">Choose your vibe</p>
       </motion.div>
 
+      <PlayersCard />
+
       {/* Game Cards */}
       <div className="flex-1 flex flex-col gap-4 max-w-md mx-auto w-full mb-16">
         {games.map((game, index) => {
@@ -189,7 +192,7 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1 }}
-        className="fixed bottom-4 right-4 z-50"
+        className="flex justify-center mt-6 mb-2"
       >
         <a
           href="https://www.linkedin.com/in/nencybatada/"

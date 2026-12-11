@@ -6,6 +6,7 @@ import { DARES_PER_AD, nextStep, visibleLimit } from './unlock';
 import { APP_CONFIG } from '../../../config';
 import { fetchSheet } from '../../lib/sheet';
 import { LoadingScreen, LoadError } from '../../components/LoadState';
+import { ExitButton } from '../../components/ExitButton';
 
 export function SpicyDares({ onHome }: { onHome: () => void }) {
   const [freeDares, setFreeDares] = useState<string[]>([]);
@@ -110,6 +111,7 @@ export function SpicyDares({ onHome }: { onHome: () => void }) {
     const remaining = allDares.length - limit;
     return (
       <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-center gap-8 text-center text-white">
+        <ExitButton onExit={onHome} confirmText={false} />
         <Flame className="text-red-500 w-12 h-12 animate-pulse" />
         <div>
           <h2 className="text-3xl font-black uppercase tracking-tighter mb-3">Want more?</h2>
