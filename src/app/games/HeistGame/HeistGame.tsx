@@ -1,260 +1,323 @@
-import React, { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Shield, Search, Lock, UserX, Gavel, AlertCircle } from 'lucide-react';
+import { Shield, Search, Lock, Gavel, AlertCircle, Users, Eye, ArrowRight } from 'lucide-react';
 import { HowToPlayModal } from './howToPlay';
-import { generateVaultCode, generateFakeDigit, getFeedback as computeFeedback, getChorDigit, outcomeAfterKick } from './logic';
+import { generateVaultCode, generateFakeDigit, getFeedback, getChorDigit, outcomeAfterKick } from './logic';
 
-type GameState = 'setup' | 'reveal' | 'discussion' | 'jail' | 'guess' | 'result';
+// pass: "hand the phone to X" · reveal: X sees their role · discussion · kick: vote after a wrong code
+type GameState = 'setup' | 'pass' | 'reveal' | 'discussion' | 'kick' | 'guess' | 'result';
+
+const MIN_PLAYERS = 4;
+const MAX_PLAYERS = 10;
+const NAMES_KEY = 'imposter_player_names';
+
+const defaultName = (i: number) => `Player ${i + 1}`;
+
+function loadNames(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(NAMES_KEY) || '[]');
+    if (Array.isArray(saved) && saved.length >= MIN_PLAYERS) return saved.slice(0, MAX_PLAYERS);
+  } catch { /* ignore */ }
+  return Array.from({ length: 5 }, (_, i) => defaultName(i));
+}
 
 export function HeistGame({ onHome }: { onHome: () => void }) {
-  // Game Configuration
   const [gameState, setGameState] = useState<GameState>('setup');
-  const [playerCount, setPlayerCount] = useState(5);
-  const [policeIndex, setPoliceIndex] = useState<number | null>(null);
+  const [names, setNames] = useState<string[]>(loadNames);
+  const [traitorIndex, setTraitorIndex] = useState(0);
   const [vaultCode, setVaultCode] = useState<string[]>([]);
-  const [fakeDigit, setFakeDigit] = useState("");
-  const [jailedPlayers, setJailedPlayers] = useState<number[]>([]);
+  const [fakeDigit, setFakeDigit] = useState('');
+  const [kicked, setKicked] = useState<number[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
   const [showHowTo, setShowHowTo] = useState(false);
 
-  // Gameplay Progress
   const [history, setHistory] = useState<{ guess: string; correct: number; misplaced: number }[]>([]);
   const [revealIndex, setRevealIndex] = useState(0);
-  const [isRevealed, setIsRevealed] = useState(false);
   const [currentGuess, setCurrentGuess] = useState<string[]>([]);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const playerCount = names.length;
+  const nameOf = (i: number) => names[i]?.trim() || defaultName(i);
+
+  const setPlayerCount = (n: number) => {
+    const count = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, n));
+    setNames((prev) => Array.from({ length: count }, (_, i) => prev[i] ?? defaultName(i)));
+  };
 
   const startGame = () => {
-    const chorCount = playerCount - 1;
-
-    const digits = generateVaultCode(chorCount);
-    const fake = generateFakeDigit(digits);
-
-    const pIdx = Math.floor(Math.random() * playerCount);
-
+    localStorage.setItem(NAMES_KEY, JSON.stringify(names));
+    const digits = generateVaultCode(playerCount - 1);
     setVaultCode(digits);
-    setFakeDigit(fake);
-    setPoliceIndex(pIdx);
-    setJailedPlayers([]);
+    setFakeDigit(generateFakeDigit(digits));
+    setTraitorIndex(Math.floor(Math.random() * playerCount));
+    setKicked([]);
+    setSelected(null);
     setHistory([]);
     setRevealIndex(0);
-    setIsRevealed(false);
-    setCurrentGuess(Array(chorCount).fill(""));
-    setGameState('reveal');
+    setCurrentGuess(Array(digits.length).fill(''));
+    setGameState('pass');
   };
-
-  const getFeedback = (guess: string[]) => computeFeedback(vaultCode, guess);
 
   const submitGuess = () => {
-    const feedback = getFeedback(currentGuess);
-    setHistory([{ guess: currentGuess.join(""), ...feedback }, ...history]);
-
-    if (feedback.correct === vaultCode.length) {
-      setGameState('result');
-    } else {
-      // Force a jailing after every failed guess
-      setGameState('jail');
-    }
+    const feedback = getFeedback(vaultCode, currentGuess);
+    setHistory([{ guess: currentGuess.join(''), ...feedback }, ...history]);
+    setCurrentGuess(Array(vaultCode.length).fill(''));
+    setSelected(null);
+    setGameState(feedback.correct === vaultCode.length ? 'result' : 'kick');
   };
 
-  const jailPlayer = (idx: number) => {
-    const newJailed = [...jailedPlayers, idx];
-    setJailedPlayers(newJailed);
-
-    if (outcomeAfterKick(newJailed, policeIndex!, playerCount)) {
-      setGameState('result');
-    } else {
-      // Return to discussion/guess loop after jailing
-      setGameState('discussion');
-    }
+  const confirmKick = () => {
+    if (selected === null) return;
+    const newKicked = [...kicked, selected];
+    setKicked(newKicked);
+    setSelected(null);
+    setGameState(outcomeAfterKick(newKicked, traitorIndex, playerCount) ? 'result' : 'discussion');
   };
 
-  // --- RENDERING ---
+  const page = 'min-h-screen bg-slate-950 p-6 flex flex-col items-center text-white text-center';
+  const primaryBtn = 'w-full max-w-sm bg-blue-600 py-5 rounded-2xl font-black uppercase tracking-tighter text-lg disabled:opacity-30';
+
   switch (gameState) {
     case 'setup':
       return (
-        <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-center gap-8 text-white font-sans">
-          <Shield className="text-blue-500" size={48} />
-          <div className="text-center">
-            <h1 className="text-4xl font-black uppercase italic">The Jailbreak</h1>
-            <p className="text-slate-500 text-[10px] font-bold tracking-[0.3em] mt-2 uppercase">Ascending Order Rules</p>
-            <HowToPlayModal isOpen={showHowTo} onClose={() => setShowHowTo(false)} />
+        <div className={`${page} gap-6 py-10`}>
+          <HowToPlayModal isOpen={showHowTo} onClose={() => setShowHowTo(false)} />
+          <Shield className="text-blue-500" size={44} />
+          <div>
+            <h1 className="text-4xl font-black uppercase italic leading-none">Traitor amongst Chors</h1>
+            <p className="text-slate-400 text-sm mt-3 max-w-xs mx-auto">
+              A gang of chors must crack the vault code together. One of them is a secret police informer.
+            </p>
             <button
               onClick={() => setShowHowTo(true)}
-              className="text-blue-500 text-[10px] font-black uppercase tracking-widest border-b border-blue-500/30"
+              className="mt-3 text-blue-400 text-xs font-black uppercase tracking-widest border-b border-blue-400/40"
             >
               How to play
             </button>
           </div>
-          <div className="bg-white/5 p-6 rounded-[2.5rem] border border-white/10 w-full max-w-xs flex flex-col items-center gap-4">
-            <span className="text-slate-500 font-bold uppercase text-[10px]">Total Players</span>
-            <div className="flex items-center gap-8">
-              <button onClick={() => setPlayerCount(Math.max(4, playerCount - 1))} className="text-3xl opacity-40">-</button>
-              <span className="text-6xl font-black">{playerCount}</span>
-              <button onClick={() => setPlayerCount(Math.min(10, playerCount + 1))} className="text-3xl opacity-40">+</button>
+
+          <div className="bg-white/5 p-5 rounded-[2rem] border border-white/10 w-full max-w-sm">
+            <div className="flex items-center justify-between mb-4">
+              <span className="flex items-center gap-2 text-slate-300 font-bold text-sm"><Users size={18} /> Who's playing?</span>
+              <div className="flex items-center gap-3">
+                <button aria-label="Fewer players" onClick={() => setPlayerCount(playerCount - 1)} disabled={playerCount <= MIN_PLAYERS} className="w-9 h-9 rounded-full bg-white/10 text-xl disabled:opacity-20">−</button>
+                <span className="text-2xl font-black w-6">{playerCount}</span>
+                <button aria-label="More players" onClick={() => setPlayerCount(playerCount + 1)} disabled={playerCount >= MAX_PLAYERS} className="w-9 h-9 rounded-full bg-white/10 text-xl disabled:opacity-20">+</button>
+              </div>
             </div>
+            <div className="space-y-2">
+              {names.map((n, i) => (
+                <input
+                  key={i}
+                  value={n}
+                  aria-label={`Name of player ${i + 1}`}
+                  onFocus={(e) => n === defaultName(i) && e.target.select()}
+                  onChange={(e) => setNames((prev) => prev.map((p, j) => (j === i ? e.target.value.slice(0, 16) : p)))}
+                  className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 font-bold focus:border-blue-500 focus:outline-none"
+                />
+              ))}
+            </div>
+            <p className="text-slate-500 text-xs mt-3">{MIN_PLAYERS}–{MAX_PLAYERS} players · one phone, passed around</p>
           </div>
-          <button onClick={startGame} className="w-full max-w-xs bg-blue-600 py-5 rounded-2xl font-black text-xl shadow-lg shadow-blue-900/20">Start Heist</button>
-          <button onClick={onHome} className="text-slate-600 text-sm font-bold uppercase tracking-widest">Home</button>
+
+          <button onClick={startGame} className={primaryBtn}>Start Game</button>
+          <button onClick={onHome} className="text-slate-500 text-sm font-bold uppercase tracking-widest">Home</button>
         </div>
       );
 
-    case 'reveal':
-      const isPolice = revealIndex === policeIndex;
-      const chorDigit = getChorDigit(vaultCode, revealIndex, policeIndex ?? 0);
-
+    case 'pass':
       return (
-        <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-between text-white text-center">
-          <div className="mt-8 text-xs font-bold text-slate-500 tracking-[0.2em]">PLAYER {revealIndex + 1} / {playerCount}</div>
-          <motion.div
-            onClick={() => setIsRevealed(!isRevealed)}
-            className={`w-full max-w-sm aspect-[4/5] rounded-[3rem] border-2 flex flex-col items-center justify-center p-8 transition-all duration-500 ${isRevealed ? 'bg-slate-900 border-blue-500 shadow-2xl shadow-blue-500/10' : 'bg-slate-900/50 border-white/10 border-dashed'}`}
-          >
-            {isRevealed ? (
-              <div className="animate-in zoom-in duration-300">
-                {isPolice ? (
-                  <>
-                    <Shield size={64} className="text-blue-500 mx-auto mb-4" />
-                    <h3 className="text-3xl font-black text-blue-500 mb-6 tracking-tighter">THE TRAITOR</h3>
-                    <p className="text-[10px] text-slate-500 mb-2 uppercase tracking-widest">Master Code (Ascending)</p>
-                    <div className="text-3xl font-mono font-black mb-4 tracking-widest bg-white/5 py-2 rounded-xl">{vaultCode.join("")}</div>
-                    <p className="text-[10px] text-red-500 mb-2 uppercase tracking-widest font-bold">Your False Digit</p>
-                    <div className="text-5xl font-black text-red-500">{fakeDigit}</div>
-                  </>
-                ) : (
-                  <>
-                    <Search size={64} className="text-yellow-500 mx-auto mb-4" />
-                    <h3 className="text-3xl font-black text-yellow-500 mb-10 tracking-widest">CHOR</h3>
-                    <p className="text-[10px] text-slate-500 mb-2 uppercase tracking-widest">Your Private Digit</p>
-                    <div className="text-9xl font-black">{chorDigit}</div>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-4">
-                <Lock size={64} className="text-slate-800" />
-                <p className="text-slate-600 font-bold text-xs uppercase tracking-widest">Tap to reveal</p>
-              </div>
-            )}
-          </motion.div>
-          <button onClick={() => {
-            if (!isRevealed) setIsRevealed(true);
-            else if (revealIndex < playerCount - 1) { setRevealIndex(i => i + 1); setIsRevealed(false); }
-            else setGameState('discussion');
-          }} className="w-full max-w-sm bg-white text-black py-5 rounded-2xl font-black uppercase tracking-tighter">{isRevealed ? "I've Memorized It" : "Reveal My Role"}</button>
+        <div className={`${page} justify-center gap-8`}>
+          <p className="text-slate-500 text-xs font-bold uppercase tracking-[0.2em]">Secret role {revealIndex + 1} of {playerCount}</p>
+          <div>
+            <p className="text-slate-400 text-lg">Pass the phone to</p>
+            <h2 className="text-5xl font-black mt-2 break-words">{nameOf(revealIndex)}</h2>
+          </div>
+          <p className="text-slate-500 text-sm max-w-xs">Everyone else, look away! Only {nameOf(revealIndex)} should see the next screen.</p>
+          <button onClick={() => setGameState('reveal')} className={`${primaryBtn} flex items-center justify-center gap-2`}>
+            <Eye size={20} /> I'm {nameOf(revealIndex)}, show my role
+          </button>
         </div>
       );
+
+    case 'reveal': {
+      const isTraitor = revealIndex === traitorIndex;
+      const isLast = revealIndex === playerCount - 1;
+      const next = () => {
+        if (isLast) setGameState('discussion');
+        else { setRevealIndex((i) => i + 1); setGameState('pass'); }
+      };
+      return (
+        <div className={`${page} justify-between`}>
+          <p className="mt-6 text-sm font-bold text-slate-400">{nameOf(revealIndex)}, you are…</p>
+          <div className={`w-full max-w-sm rounded-[2.5rem] border-2 p-8 ${isTraitor ? 'border-red-500 bg-red-500/5' : 'border-yellow-500 bg-yellow-500/5'}`}>
+            {isTraitor ? (
+              <>
+                <Shield size={56} className="text-red-500 mx-auto mb-3" />
+                <h3 className="text-4xl font-black text-red-500 tracking-tighter">THE TRAITOR</h3>
+                <p className="text-slate-300 text-sm mt-3">You secretly work for the police. Act like a chor and stop the gang from cracking the code.</p>
+                <p className="text-[10px] text-slate-500 mt-6 mb-1 uppercase tracking-widest">The real code</p>
+                <div className="text-3xl font-mono font-black tracking-[0.3em]">{vaultCode.join('')}</div>
+                <p className="text-[10px] text-red-400 mt-5 mb-1 uppercase tracking-widest font-bold">Your fake digit (claim this one)</p>
+                <div className="text-6xl font-black text-red-500">{fakeDigit}</div>
+              </>
+            ) : (
+              <>
+                <Search size={56} className="text-yellow-500 mx-auto mb-3" />
+                <h3 className="text-4xl font-black text-yellow-500 tracking-tighter">A CHOR</h3>
+                <p className="text-slate-300 text-sm mt-3">You hold one digit of the vault code. Share it with the gang, but watch out: one player is lying.</p>
+                <p className="text-[10px] text-slate-500 mt-6 mb-1 uppercase tracking-widest">Your digit</p>
+                <div className="text-8xl font-black">{getChorDigit(vaultCode, revealIndex, traitorIndex)}</div>
+              </>
+            )}
+          </div>
+          <button onClick={next} className="w-full max-w-sm bg-white text-black py-5 rounded-2xl font-black uppercase tracking-tighter flex items-center justify-center gap-2">
+            {isLast ? 'Got it, start discussing' : <>Got it, hide &amp; pass to {nameOf(revealIndex + 1)} <ArrowRight size={18} /></>}
+          </button>
+        </div>
+      );
+    }
 
     case 'discussion':
-    case 'jail':
+    case 'kick': {
+      const active = names.map((_, i) => i).filter((i) => !kicked.includes(i));
       return (
-        <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-between text-white">
-          <div className="w-full space-y-4">
-            <div className="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/10">
-              <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Intelligence Report</span>
-              <span className="text-[10px] font-black uppercase text-blue-500">Active: {playerCount - jailedPlayers.length}</span>
+        <div className={`${page} gap-5`}>
+          {gameState === 'discussion' ? (
+            <div className="w-full max-w-sm bg-blue-500/10 border border-blue-500/30 rounded-2xl p-4 text-left">
+              <p className="text-blue-300 font-black uppercase text-xs tracking-widest mb-2">What to do now</p>
+              <ol className="text-sm text-slate-200 space-y-1 list-decimal list-inside">
+                <li>Everyone says their digit out loud.</li>
+                <li>The code uses each chor's digit once, <b>smallest to largest</b>.</li>
+                <li>Spot the liar: whose digit doesn't fit?</li>
+                <li>Agree on a code and enter it.</li>
+              </ol>
             </div>
-            <div className="max-h-40 overflow-y-auto space-y-2 pr-2">
-              {history.map((h, i) => (
-                <div key={i} className="flex justify-between items-center bg-slate-900/50 p-3 rounded-xl border border-white/5">
-                  <span className="font-mono text-xl tracking-[0.3em] font-bold">{h.guess}</span>
-                  <div className="flex gap-3">
-                    <span className="text-green-500 font-bold text-sm">✅{h.correct}</span>
-                    <span className="text-yellow-500 font-bold text-sm">🔁{h.misplaced}</span>
-                  </div>
-                </div>
-              ))}
-              {history.length === 0 && <p className="text-center text-slate-700 py-4 text-[10px] font-bold uppercase tracking-widest">No breach attempts yet</p>}
+          ) : (
+            <div className="w-full max-w-sm bg-red-500/10 border border-red-500/40 rounded-2xl p-4">
+              <p className="flex items-center justify-center gap-2 text-red-400 font-black uppercase tracking-widest"><AlertCircle size={18} /> Wrong code!</p>
+              <p className="text-sm text-slate-300 mt-1">Vote on who you think the traitor is and kick them out.</p>
             </div>
-          </div>
-
-          <div className="text-center w-full bg-white/5 p-6 rounded-[2.5rem] border border-white/10">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <Gavel size={20} className={gameState === 'jail' ? 'text-red-500 animate-pulse' : 'text-slate-500'} />
-              <h2 className="text-xl font-black uppercase italic">{gameState === 'jail' ? 'Kick Someone Out' : 'Suspect List'}</h2>
-            </div>
-            <div className="grid grid-cols-2 gap-2 max-w-sm mx-auto">
-              {Array.from({ length: playerCount }).map((_, i) => (
-                <button
-                  key={i}
-                  disabled={jailedPlayers.includes(i)}
-                  onClick={() => jailPlayer(i)}
-                  className={`p-4 rounded-xl border font-black text-xs transition-all ${jailedPlayers.includes(i) ? 'opacity-20 bg-transparent border-white/5 grayscale text-slate-500' : 'bg-white/5 border-white/10 active:bg-red-600 hover:border-red-500/50'}`}
-                >
-                  {jailedPlayers.includes(i) ? 'KICKED OUT' : `PLAYER ${i + 1}`}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {gameState === 'discussion' && (
-            <button onClick={() => setGameState('guess')} className="w-full max-w-sm bg-blue-600 py-5 rounded-2xl font-black uppercase tracking-tighter">Enter Vault Code</button>
           )}
-          {gameState === 'jail' && (
-            <div className="flex items-center gap-2 text-red-500 text-[10px] font-black uppercase animate-bounce">
-              <AlertCircle size={14} />
-              Kick out a player to continue
+
+          {history.length > 0 && (
+            <div className="w-full max-w-sm">
+              <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest mb-2 text-left">Past attempts</p>
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {history.map((h, i) => (
+                  <div key={i} className="flex justify-between items-center bg-slate-900/60 p-3 rounded-xl border border-white/5">
+                    <span className="font-mono text-xl tracking-[0.3em] font-bold">{h.guess}</span>
+                    <span className="text-xs text-left">
+                      <span className="text-green-400 font-bold">{h.correct} right spot</span>
+                      <span className="text-slate-600"> · </span>
+                      <span className="text-yellow-400 font-bold">{h.misplaced} wrong spot</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
+          )}
+
+          <div className="w-full max-w-sm bg-white/5 p-4 rounded-[2rem] border border-white/10">
+            <p className="flex items-center justify-center gap-2 mb-3 font-black uppercase text-sm">
+              <Gavel size={16} className={gameState === 'kick' ? 'text-red-500' : 'text-slate-500'} />
+              {gameState === 'kick' ? 'Tap who to kick out' : `Players (${active.length} left)`}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {names.map((_, i) => {
+                const out = kicked.includes(i);
+                const isSel = selected === i;
+                return (
+                  <button
+                    key={i}
+                    disabled={out || gameState !== 'kick'}
+                    onClick={() => setSelected(i)}
+                    className={`p-3 rounded-xl border font-bold text-sm truncate transition-all ${
+                      out ? 'opacity-30 line-through border-white/5 text-slate-500'
+                        : isSel ? 'bg-red-600 border-red-500'
+                        : gameState === 'kick' ? 'bg-white/5 border-white/20 hover:border-red-500/60'
+                        : 'bg-white/5 border-white/10 cursor-default'
+                    }`}
+                  >
+                    {nameOf(i)}{out && ' (out)'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {gameState === 'discussion' ? (
+            <button onClick={() => setGameState('guess')} className={primaryBtn}>Enter the code</button>
+          ) : (
+            <button onClick={confirmKick} disabled={selected === null} className="w-full max-w-sm bg-red-600 py-5 rounded-2xl font-black uppercase tracking-tighter text-lg disabled:opacity-30">
+              {selected === null ? 'Choose a player' : `Kick out ${nameOf(selected)}`}
+            </button>
           )}
         </div>
       );
+    }
 
     case 'guess':
       return (
-        <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-center text-white">
-          <div className="text-center mb-8">
-            <h2 className="text-3xl font-black uppercase italic tracking-tighter">Crack the Code</h2>
-            <p className="text-[10px] text-blue-400 font-bold uppercase tracking-[0.2em] mt-2">Constraint: Strictly Ascending</p>
-          </div>
-          <div className="flex gap-2 mb-12">
+        <div className={`${page} justify-center`}>
+          <h2 className="text-3xl font-black uppercase italic tracking-tighter">Enter the code</h2>
+          <p className="text-sm text-slate-400 mt-2 mb-8">{vaultCode.length} digits, smallest to largest</p>
+          <div className="flex gap-2 mb-10">
             {currentGuess.map((digit, i) => (
               <input
                 key={i}
-                type="number"
+                ref={(el) => { inputs.current[i] = el; }}
+                inputMode="numeric"
+                maxLength={1}
+                autoFocus={i === 0}
+                aria-label={`Digit ${i + 1}`}
                 value={digit}
                 onChange={(e) => {
-                  const newGuess = [...currentGuess];
-                  newGuess[i] = e.target.value.slice(-1);
-                  setCurrentGuess(newGuess);
+                  const d = e.target.value.replace(/\D/g, '').slice(-1);
+                  setCurrentGuess((g) => g.map((x, j) => (j === i ? d : x)));
+                  if (d && i < currentGuess.length - 1) inputs.current[i + 1]?.focus();
                 }}
-                className="w-12 h-16 bg-slate-900 border-2 border-white/10 rounded-xl text-center text-4xl font-black focus:border-blue-500 focus:outline-none transition-colors"
+                onKeyDown={(e) => {
+                  if (e.key === 'Backspace' && !digit && i > 0) inputs.current[i - 1]?.focus();
+                }}
+                className="w-11 h-16 bg-slate-900 border-2 border-white/15 rounded-xl text-center text-3xl font-black focus:border-blue-500 focus:outline-none"
               />
             ))}
           </div>
-          <div className="w-full max-w-xs space-y-4">
-            <button
-              onClick={submitGuess}
-              disabled={currentGuess.includes("")}
-              className="w-full bg-green-600 py-5 rounded-2xl font-black uppercase tracking-tighter shadow-lg shadow-green-900/20 disabled:opacity-20"
-            >
-              Verify Code
+          <div className="w-full max-w-sm space-y-4">
+            <button onClick={submitGuess} disabled={currentGuess.includes('')} className="w-full bg-green-600 py-5 rounded-2xl font-black uppercase tracking-tighter text-lg disabled:opacity-30">
+              Try this code
             </button>
-            <button onClick={() => setGameState('discussion')} className="w-full text-slate-500 font-bold uppercase text-[10px] tracking-widest">Back to Discussion</button>
+            <button onClick={() => setGameState('discussion')} className="w-full text-slate-500 font-bold uppercase text-xs tracking-widest">Back</button>
           </div>
         </div>
       );
 
-    case 'result':
-      const chorsWin = (history.length > 0 && history[0].correct === vaultCode.length) || jailedPlayers.includes(policeIndex!);
-
+    case 'result': {
+      const chorsWin = kicked.includes(traitorIndex) || history[0]?.correct === vaultCode.length;
+      const reason = history[0]?.correct === vaultCode.length && !kicked.includes(traitorIndex)
+        ? 'The gang cracked the vault code!'
+        : chorsWin ? 'The gang caught the traitor!' : 'The traitor got every chor kicked out.';
       return (
-        <div className="min-h-screen bg-slate-950 p-6 flex flex-col items-center justify-center text-white text-center">
+        <div className={`${page} justify-center`}>
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className={`p-10 rounded-[4rem] border-2 w-full max-w-sm ${chorsWin ? 'bg-green-500/5 border-green-500 shadow-green-500/10 shadow-2xl' : 'bg-blue-500/5 border-blue-500 shadow-blue-500/10 shadow-2xl'}`}
+            className={`p-8 rounded-[3rem] border-2 w-full max-w-sm ${chorsWin ? 'bg-green-500/5 border-green-500' : 'bg-red-500/5 border-red-500'}`}
           >
-            <h2 className="text-5xl font-black uppercase mb-4 leading-none tracking-tighter">{chorsWin ? 'CHORS ESCAPED' : 'TRAITOR WINS'}</h2>
-            <div className="h-px w-full bg-white/10 my-8" />
-            <p className="text-slate-500 text-[10px] font-bold uppercase mb-2 tracking-widest">The Vault Combination</p>
-            <div className="text-5xl font-mono font-black text-white tracking-[0.4em] mb-8">{vaultCode.join("")}</div>
-            <p className="text-slate-500 text-[10px] font-bold uppercase mb-2 tracking-widest">The Traitor Was</p>
-            <div className="w-20 h-20 bg-blue-600 rounded-3xl flex flex-col items-center justify-center mx-auto shadow-xl shadow-blue-600/20">
-              <span className="text-[10px] font-bold uppercase">Player</span>
-              <span className="text-3xl font-black">{(policeIndex ?? 0) + 1}</span>
-            </div>
+            <h2 className="text-5xl font-black uppercase leading-none tracking-tighter">{chorsWin ? 'Chors win' : 'Traitor wins'}</h2>
+            <p className="text-slate-300 mt-3">{reason}</p>
+            <div className="h-px w-full bg-white/10 my-6" />
+            <p className="text-slate-500 text-[10px] font-bold uppercase mb-1 tracking-widest">The traitor was</p>
+            <p className="text-4xl font-black text-red-400 break-words">{nameOf(traitorIndex)}</p>
+            <p className="text-slate-500 text-[10px] font-bold uppercase mt-6 mb-1 tracking-widest">The code was</p>
+            <div className="text-4xl font-mono font-black tracking-[0.3em]">{vaultCode.join('')}</div>
           </motion.div>
-          <button onClick={startGame} className="w-full max-w-xs bg-white text-black py-5 rounded-2xl font-black uppercase tracking-tighter mt-12">Play Again</button>
-          <button onClick={onHome} className="mt-6 text-slate-600 font-bold uppercase text-[10px] tracking-widest">Exit Game</button>
+          <button onClick={startGame} className="w-full max-w-sm bg-white text-black py-5 rounded-2xl font-black uppercase tracking-tighter mt-10">Play again</button>
+          <button onClick={() => setGameState('setup')} className="mt-4 text-slate-400 font-bold uppercase text-xs tracking-widest">Change players</button>
+          <button onClick={onHome} className="mt-4 text-slate-600 font-bold uppercase text-xs tracking-widest">Exit game</button>
         </div>
       );
+    }
   }
 }

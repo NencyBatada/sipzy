@@ -31,8 +31,8 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayProps) {
             {/* Header */}
             <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/5">
               <div>
-                <h2 className="text-2xl font-black uppercase italic text-white leading-none">Mission Briefing</h2>
-                <p className="text-[10px] text-blue-500 font-bold tracking-[0.2em] uppercase mt-1">Classified Intel</p>
+                <h2 className="text-2xl font-black uppercase italic text-white leading-none">How to play</h2>
+                <p className="text-[10px] text-blue-500 font-bold tracking-[0.2em] uppercase mt-1">Traitor amongst Chors</p>
               </div>
               <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
                 <X className="text-slate-500" size={24} />
@@ -85,10 +85,10 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayProps) {
                 <h3 className="text-sm font-black uppercase tracking-widest text-white">How to Play</h3>
                 <div className="space-y-3">
                   {[
-                    { icon: '1', text: 'Check your roles and secret digit.' },
-                    { icon: '2', text: 'Discuss and share digits to find the sequence.' },
-                    { icon: '3', text: 'Submit a guess. If wrong, the alarm sounds.' },
-                    { icon: '4', text: 'Kick out one player after every failed attempt.' }
+                    { icon: '1', text: 'Pass the phone around. Each player secretly sees their role and digit.' },
+                    { icon: '2', text: 'Everyone says their digit out loud. The traitor claims a fake one.' },
+                    { icon: '3', text: 'Agree on the code (smallest to largest) and enter it.' },
+                    { icon: '4', text: 'Wrong code? Vote and kick out the player you suspect, then try again.' }
                   ].map((step, i) => (
                     <div key={i} className="flex gap-4 items-start">
                       <span className="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-[10px] font-black text-blue-500">{step.icon}</span>
