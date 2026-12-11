@@ -6,5 +6,6 @@ export const APP_CONFIG = {
   SPY_SHEET_URL: env.VITE_SPY_SHEET_URL,
   SPICY_SHEET_URL: env.VITE_SPICY_SHEET_URL,
   IS_PRODUCTION: env?.PROD,
-  MONETAG_ZONE_ID: String(env.VITE_MONETAG_ZONE_ID || ""),
+  // Monetag Rewarded Interstitial zone; leave unset to unlock dares without an ad.
+  REWARDED_ZONE_ID: String(env.VITE_REWARDED_ZONE_ID || ""),
 };
