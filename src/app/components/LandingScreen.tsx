@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { Gamepad2, Zap, Lock, ShieldAlert, Skull, Flame } from 'lucide-react';
+import { Gamepad2, Zap, Lock, ShieldAlert, Skull, Flame, Clapperboard } from 'lucide-react';
 
 interface LandingScreenProps {
   onGameSelect: (game: string) => void;
@@ -51,6 +51,15 @@ export function LandingScreen({ onGameSelect }: LandingScreenProps) {
       available: true,
       gradient: 'from-gray-600 via-black-300 to-gray-900',
       glowColor: 'shadow-red-600/50',
+    },
+    {
+      id: 'dumb-charades',
+      name: 'Dumb Charades',
+      description: 'Act it out, no talking allowed',
+      icon: Clapperboard,
+      available: true,
+      gradient: 'from-amber-400 to-orange-600',
+      glowColor: 'shadow-amber-500/50',
     },
     {
       id: 'spicy-dares',

@@ -7,6 +7,7 @@ import { TruthOrTruth } from './games/TruthOrTruth/TruthOrTruth';
 import { SpyGame } from '../app/games/SpyGame/SpyGame';
 import { HeistGame } from './games/HeistGame/HeistGame';
 import { SpicyDares } from './games/SpicyDares/SpicyDares';
+import { DumbCharades } from './games/DumbCharades/DumbCharades';
 
 // Game id (from LandingScreen) -> URL
 export const GAME_ROUTES: Record<string, string> = {
@@ -15,6 +16,7 @@ export const GAME_ROUTES: Record<string, string> = {
   'spy-game': '/spyfall',
   'heist-game': '/imposter',
   'spicy-dares': '/spicy-dares',
+  'dumb-charades': '/dumb-charades',
 };
 
 function AppRoutes() {
@@ -66,6 +68,7 @@ function AppRoutes() {
       <Route path="/truth-or-truth" element={<TruthOrTruth onHome={handleBackToLanding} />} />
       <Route path="/spyfall" element={<SpyGame onHome={handleBackToLanding} />} />
       <Route path="/imposter" element={<HeistGame onHome={handleBackToLanding} />} />
+      <Route path="/dumb-charades" element={<DumbCharades onHome={handleBackToLanding} />} />
       <Route path="/spicy-dares" element={<SpicyDares onHome={handleBackToLanding} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
